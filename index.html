@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-dZFpL3UaUDOJXxocBJXCmVnL+7GmSIdIycJEpa2EDRg=' https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/; style-src 'unsafe-inline' https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/ https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://tiles.openfreemap.org; connect-src https://ccimg.bcferries.com https://www.bcferriesapi.ca https://tiles.openfreemap.org; worker-src blob:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-570t875/DK1TDvEszgFkpL3DhmLQo2UsG/iDjgXnr9U=' https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/; style-src 'unsafe-inline' https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/ https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://tiles.openfreemap.org; connect-src https://ccimg.bcferries.com https://www.bcferriesapi.ca https://tiles.openfreemap.org; worker-src blob:; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex"><title>Unofficial ferry tracker</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;600;700;800&display=swap">
@@ -389,7 +389,7 @@ function icons(){
 }
 function layers(){
  for(const s of['base','todo','done','ships','terms','badges'])map.addSource(s,{type:'geojson',data:fc([])});
- const on=(a,b=.12)=>['case',['get','on'],a,b],col=['match',['get','d'],'out',COL.out,COL.in],off=['interpolate',['linear'],['zoom'],6,1.67,9,2.99,12,4.4],w=k=>['interpolate',['linear'],['zoom'],6,2.11*k,9,4.05*k,12,5.72*k];
+ const on=(a,b=.12)=>['case',['get','on'],a,b],col=['match',['get','d'],'out',COL.out,COL.in],off=['interpolate',['linear'],['zoom'],6,1.42,9,2.55,12,3.74],w=k=>['interpolate',['linear'],['zoom'],6,1.8*k,9,3.45*k,12,4.86*k];
  const line=(id,source,paint,layout={})=>map.addLayer({id,type:'line',source,layout:{'line-join':'round',...layout},paint:{'line-offset':off,...paint}});
  line('casing','base',{'line-color':'#fff','line-width':w(1.45),'line-opacity':on(.9,0)});
  line('base','base',{'line-color':'#8b9299','line-width':w(1),'line-opacity':on(1,.4)});
@@ -397,12 +397,12 @@ function layers(){
  line('todo','todo',{'line-color':col,'line-width':w(1),'line-dasharray':[1.5,1],'line-opacity':on(1)});
  line('done','done',{'line-color':col,'line-width':w(1),'line-opacity':on(1)},{'line-cap':'round'});
  line('hit','base',{'line-color':'#000','line-opacity':0,'line-width':16});
- map.addLayer({id:'chev',type:'symbol',source:'done',filter:['get','on'],minzoom:8.5,layout:{'symbol-placement':'line','symbol-spacing':70,'icon-image':['concat','chev-',['get','d']],'icon-offset':[0,3.9],'icon-allow-overlap':true,'icon-ignore-placement':true,'icon-rotation-alignment':'map'}});
+ map.addLayer({id:'chev',type:'symbol',source:'done',filter:['get','on'],minzoom:8.5,layout:{'symbol-placement':'line','symbol-spacing':70,'icon-image':['concat','chev-',['get','d']],'icon-offset':[0,3.3],'icon-allow-overlap':true,'icon-ignore-placement':true,'icon-rotation-alignment':'map'}});
  map.addLayer({id:'dots',type:'circle',source:'terms',paint:{'circle-radius':['interpolate',['linear'],['zoom'],6,2.6,9,5,12,8],'circle-color':'#fff','circle-stroke-color':'#1b2a38','circle-stroke-width':['interpolate',['linear'],['zoom'],6,1.3,9,2.2,12,3],'circle-opacity':on(1),'circle-stroke-opacity':on(1)}});
  map.addLayer({id:'names',type:'symbol',source:'terms',filter:['get','on'],layout:{'text-field':['get','name'],'text-font':['Noto Sans Bold'],'text-size':['interpolate',['linear'],['zoom'],6,11,9,13,12,16],'text-variable-anchor':['left','right','top','bottom'],'text-radial-offset':.85,'text-justify':'auto','symbol-sort-key':['get','rank'],'text-max-width':9},paint:{'text-color':'#003366','text-halo-color':'#fff','text-halo-width':2}});
  map.addLayer({id:'dock',type:'symbol',source:'ships',minzoom:7.6,filter:['all',['get','on'],['!',['get','go']]],layout:{'icon-image':['concat','dock-',['get','d']],'icon-offset':['get','slot'],'icon-allow-overlap':true},paint:{'icon-opacity':on(1,0)}});
  map.addLayer({id:'warn',type:'symbol',source:'badges',filter:['all',['get','on'],['==',['get','t'],'warn']],layout:{'icon-image':['concat','warn-',['get','kind']],'icon-allow-overlap':true,'icon-size':['interpolate',['linear'],['zoom'],6,.75,9,1]},paint:{'icon-opacity':on(1,0)}});
- map.addLayer({id:'ship',type:'symbol',source:'ships',filter:['get','go'],layout:{'icon-image':['concat','ship-',['get','d']],'icon-rotate':['get','rot'],'icon-rotation-alignment':'map','icon-offset':[3.5,0],'icon-allow-overlap':true,'icon-size':['interpolate',['linear'],['zoom'],6,.62,9,.9,12,1.15],'text-field':['step',['zoom'],'',8.4,['get','label']],'text-font':['Noto Sans Bold'],'text-size':13,'text-variable-anchor':['top','bottom','left','right'],'text-radial-offset':1.4,'text-optional':true},paint:{'icon-opacity':on(1,.12),'text-opacity':on(1,0),'text-color':'#111','text-halo-color':'#fff','text-halo-width':2}});
+ map.addLayer({id:'ship',type:'symbol',source:'ships',filter:['get','go'],layout:{'icon-image':['concat','ship-',['get','d']],'icon-rotate':['get','rot'],'icon-rotation-alignment':'map','icon-offset':[3,0],'icon-allow-overlap':true,'icon-size':['interpolate',['linear'],['zoom'],6,.62,9,.9,12,1.15],'text-field':['step',['zoom'],'',8.4,['get','label']],'text-font':['Noto Sans Bold'],'text-size':13,'text-variable-anchor':['top','bottom','left','right'],'text-radial-offset':1.4,'text-optional':true},paint:{'icon-opacity':on(1,.12),'text-opacity':on(1,0),'text-color':'#111','text-halo-color':'#fff','text-halo-width':2}});
 }
 const MAJOR='TSA HSB SWB NAN DUK PWR CMX PPR PPH CAM MCN BEC PSK LNG'.split(' ');
 function draw(){
