@@ -1,0 +1,546 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex"><title>Unofficial ferry tracker</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;600;700;800&display=swap">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/4.7.1/maplibre-gl.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/4.7.1/maplibre-gl.min.js"></script>
+<style>
+:root{--navy:#003366;--blue:#0079a5;--teal:#0b6f97;--yellow:#f9ea4f;--red:#c62035;--line:#d5dde3;--soft:#eef3f6;--grey:#5b6770}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;font:15px/1.45 "Open Sans",Helvetica,Arial,sans-serif;color:#111;background:#fff;display:flex;flex-direction:column}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid #f0a500;outline-offset:1px}
+a{color:var(--blue)}
+.unofficial{background:var(--teal);color:#fff;padding:7px 20px;font-size:14px}
+.unofficial a{color:#fff}
+header{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 16px;padding:12px 20px;border-bottom:1px solid var(--line)}
+h1{margin:0;font-size:24px;font-weight:800;color:var(--navy)}
+header p{margin:0;color:var(--grey);font-size:13px;margin-left:auto}
+.advisory{display:flex;align-items:center;gap:10px;background:var(--yellow);padding:9px 20px;font-size:14px}
+.advisory svg{flex:none}
+.advisory button{margin-left:auto;background:none;border:0;text-decoration:underline;padding:4px;white-space:nowrap}
+main{flex:1;min-height:0;display:grid;grid-template-columns:370px minmax(0,1fr)}
+aside{border-right:1px solid var(--line);overflow:auto;padding:16px 18px 30px}
+label.f{display:block;color:var(--grey);font-size:13px;margin-bottom:4px}
+.combo{position:relative}
+.combo input{width:100%;height:46px;border:1px solid #333;border-radius:0;padding:0 40px 0 12px;font-size:16px;background:#fff}
+#clear{position:absolute;right:2px;top:2px;width:42px;height:42px;border:0;background:none;font-size:20px;color:var(--blue)}
+#list{position:absolute;z-index:9;left:0;right:0;top:45px;max-height:min(420px,55vh);overflow:auto;background:#fff;border:1px solid #333;margin:0;padding:0;list-style:none;box-shadow:0 8px 20px #0033661f}
+#list li{padding:9px 12px;cursor:pointer}
+#list .t{font-weight:700;color:var(--navy);background:var(--soft);border-top:1px solid var(--line)}
+#list .r{padding-left:22px;display:flex;gap:8px;justify-content:space-between;font-size:14px}
+#list .on{background:#d5ebf4}
+#list .none{color:var(--grey);cursor:default}
+.tag{font-size:12px;font-weight:700;border-radius:3px;padding:1px 7px;color:#fff;white-space:nowrap;align-self:center;flex:none}
+.out{background:var(--navy)}.in{background:var(--blue)}
+.seg{display:flex;margin:12px 0 4px;border:1px solid var(--blue);border-radius:5px;overflow:hidden}
+.seg button{flex:1;border:0;background:#fff;color:var(--blue);font-weight:700;padding:9px 4px}
+.seg button+button{border-left:1px solid var(--blue)}
+.seg [aria-pressed=true]{background:var(--blue);color:#fff}
+h2{font-size:19px;font-weight:800;color:var(--navy);margin:20px 0 6px;line-height:1.25}
+h3{font-size:15px;font-weight:700;color:var(--navy);margin:18px 0 5px}
+.note{font-size:13px;color:var(--grey);margin:4px 0}
+.row{display:block;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);padding:10px 0}
+button.row:hover b{text-decoration:underline}
+.row b{color:var(--navy)}
+.pill{display:inline-block;font-size:12px;font-weight:700;padding:1px 7px;border-radius:3px;margin-right:5px}
+.cancel{background:var(--red);color:#fff}.risk{background:var(--yellow);color:#111}.info{background:#dbe6ec;color:#123}.wind{background:#fdf8c4;color:#111;box-shadow:inset 0 0 0 1.5px #b5a300}.odds{background:#fff;color:#111;box-shadow:inset 0 0 0 1.5px #111}
+.days{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:8px 0}
+.day{border:1px solid var(--line);padding:7px 2px;font-size:12px;text-align:center}
+.day strong{display:block;font-size:19px;color:var(--navy);line-height:1.3}
+.day.wind{border-color:#d9c500}.day.risk{border-color:#d9c500}.day.cancel{border-color:var(--red)}.day.cancel strong{color:#fff}
+.old{opacity:.65}
+details{border-bottom:1px solid var(--line);padding:9px 0}
+summary{cursor:pointer}
+details p{white-space:pre-line;font-size:14px;overflow-wrap:anywhere}
+table{width:100%;border-collapse:collapse;font-size:14px}
+td{padding:6px 4px 6px 0;border-bottom:1px solid var(--line);vertical-align:top}
+td:first-child{white-space:nowrap;font-weight:600}
+s{color:var(--red)}
+#back{background:#fff;border:1px solid var(--blue);color:var(--blue);font-weight:700;border-radius:5px;padding:7px 12px;margin-top:14px}
+#wrap{position:relative;min-height:0;background:#cfe6f0}
+#map{position:absolute;inset:0;font:inherit}
+#mapmsg{position:absolute;inset:40% 10% auto;text-align:center}
+.areas{position:absolute;left:12px;top:12px;display:flex;box-shadow:0 1px 4px #0003;border-radius:5px;overflow:hidden}
+.areas button{border:0;background:#fff;padding:9px 13px;font-weight:700;font-size:13px;color:var(--blue)}.areas button+button{border-left:1px solid var(--line)}
+.areas button:hover{background:var(--soft)}
+.tip .maplibregl-popup-content{padding:6px 10px;font:600 13px "Open Sans",Arial,sans-serif;color:var(--navy)}
+.legend{position:absolute;right:12px;top:12px;background:#ffffffec;border:1px solid var(--line);padding:9px 12px;font-size:12.5px;line-height:1.75}
+.legend svg{width:38px;height:10px;vertical-align:middle;margin-right:7px}
+.mark{position:absolute;left:12px;bottom:10px;background:#ffffffec;color:var(--navy);font-weight:700;font-size:12.5px;padding:4px 9px;border:1px solid var(--line);pointer-events:none}
+@media(max-width:820px){
+ body{height:auto;display:block}main{display:flex;flex-direction:column}aside{display:contents}
+ .searchbox{order:0;padding:12px 16px 0}.seg{order:1;margin:10px 16px 12px}#wrap{order:2;height:62vh}#panel{order:3;padding:0 16px 30px}
+ .unofficial,header,.advisory{padding-left:16px;padding-right:16px}header p{margin-left:0}
+ .areas button{padding:7px 10px}.legend{top:auto;right:auto;left:8px;bottom:34px;font-size:11.5px;line-height:1.55;padding:5px 9px}.mark{display:none}
+}
+#map .maplibregl-ctrl-attrib{font-size:11px}
+</style>
+</head>
+<body>
+<div class="unofficial"><b>Unofficial map.</b> Not made by, affiliated with or endorsed by BC Ferries. Confirm your sailing at <a href="https://www.bcferries.com/current-conditions" target="_blank" rel="noopener">bcferries.com</a>.</div>
+<header><h1>Unofficial ferry tracker</h1><p id="stamp" role="status">Loading live positions…</p></header>
+<div class="advisory" id="bar" hidden><svg width="22" height="20" viewBox="0 0 22 20" aria-hidden="true"><path d="M11 0 22 20H0z" fill="#111"/><path d="M10 7h2v6h-2zm0 8h2v2h-2z" fill="#f9ea4f"/></svg><span id="bartext"></span><button id="barview">View</button></div>
+<main>
+<aside>
+ <div class="searchbox"><label class="f" for="q">Search by terminal or city</label>
+ <div class="combo"><input id="q" role="combobox" aria-expanded="false" aria-controls="list" aria-autocomplete="list" autocomplete="off" placeholder="Try Nanaimo"><button id="clear" aria-label="Clear search" hidden>×</button><ul id="list" role="listbox" hidden></ul></div></div>
+ <div class="seg" id="seg" role="group" aria-label="Direction"><button data-d="all" aria-pressed="true">Both ways</button><button data-d="out" aria-pressed="false">Outbound</button><button data-d="in" aria-pressed="false">Inbound</button></div>
+ <div id="panel"></div>
+</aside>
+<div id="wrap"><div id="map" role="region" aria-label="Map of BC ferry routes"></div><p id="mapmsg" hidden>The map could not start in this browser. The lists beside it still work.</p>
+ <div class="areas"><button id="south">South coast</button><button id="coast">Whole coast</button></div>
+ <div class="legend"><div><svg><path d="M0 5H38" stroke="#003366" stroke-width="4"/></svg>Outbound, travelled</div><div><svg><path d="M0 5H38" stroke="#0091c7" stroke-width="4"/></svg>Inbound, travelled</div><div><svg><path d="M0 5H38" stroke="#003366" stroke-width="4" stroke-dasharray="6 4"/></svg>Still to sail</div><div><svg><path d="M0 5H38" stroke="#7f9ab8" stroke-width="4"/></svg>No ferry under way</div></div>
+ <div class="mark">Unofficial – not affiliated with BC Ferries</div></div>
+</main>
+<script>
+{
+/* ---------- Sources ---------- */
+const VESSEL='https://ccimg.bcferries.com/cc/support/vessels/route';           // BC Ferries' own tracking pages
+const API='https://www.bcferriesapi.ca/v2/';                                    // unofficial copy of sailings + notices
+const ODDS='';
+const ODDS_MAX_H=13;
+const BACKUP_AFTER_H=42; // in testing, Ferry Watch stayed the better forecast until its run was about two days old
+const OWN='forecast.js'; // written by ../Ferry Watch Mac (same method as Ferry Watch) or ../Ferry Forecast (backup)
+
+/* ---------- Terminals: name, search words, map label side ---------- */
+const T={
+ TSA:['Vancouver (Tsawwassen)','Tsawwassen','vancouver delta','r'],
+ HSB:['Vancouver (Horseshoe Bay)','Horseshoe Bay','west vancouver','r'],
+ SWB:['Victoria (Swartz Bay)','Swartz Bay','sidney','r'],
+ NAN:['Nanaimo (Departure Bay)','Departure Bay','','r'],
+ DUK:['Nanaimo (Duke Point)','Duke Point','','b'],
+ NAH:['Nanaimo (Nanaimo Harbour)','Nanaimo Harbour','gabriola ferry','l'],
+ GAB:['Gabriola Island (Descanso Bay)','Descanso Bay','','r','Gabriola'],
+ LNG:['Sunshine Coast (Langdale)','Langdale','gibsons sechelt','l'],
+ BOW:['Bowen Island (Snug Cove)','Snug Cove','','b','Bowen Island'],
+ CMX:['Comox (Little River)','Little River','courtenay','l','Comox'],
+ PWR:['Powell River (Westview)','Westview','','l','Powell River'],
+ TEX:['Texada Island (Blubber Bay)','Blubber Bay','','r','Texada'],
+ SLT:['Powell River (Saltery Bay)','Saltery Bay','','t'],
+ ERL:['Sunshine Coast (Earls Cove)','Earls Cove','sechelt','r'],
+ CAM:['Campbell River','Campbell River','','t'],
+ QDR:['Quadra Island (Quathiaski Cove)','Quathiaski Cove','','b','Quadra'],
+ HRB:['Quadra Island (Heriot Bay)','Heriot Bay','','t'],
+ COR:['Cortes Island (Whaletown)','Whaletown','','r','Cortes'],
+ BKY:['Buckley Bay','Buckley Bay','fanny bay courtenay','l'],
+ DNM:['Denman Island West','Denman Island West','denman west','t','Denman'],
+ DNE:['Denman Island East (Gravelly Bay)','Gravelly Bay','','b'],
+ HRN:['Hornby Island (Shingle Spit)','Shingle Spit','','r','Hornby'],
+ CHM:['Chemainus','Chemainus','','l'],
+ PEN:['Penelakut Island (Telegraph Harbour)','Penelakut','kuper telegraph harbour','b','Penelakut'],
+ THT:['Thetis Island (Preedy Harbour)','Thetis','preedy harbour','r','Thetis'],
+ CFT:['Crofton','Crofton','duncan','l'],
+ VES:['Salt Spring Island (Vesuvius Bay)','Vesuvius','','r','Vesuvius'],
+ FUL:['Salt Spring Island (Fulford Harbour)','Fulford Harbour','','l','Fulford'],
+ PLH:['Salt Spring Island (Long Harbour)','Long Harbour','','t'],
+ PSB:['Galiano Island (Sturdies Bay)','Sturdies Bay','southern gulf islands','l','Galiano'],
+ PVB:['Mayne Island (Village Bay)','Village Bay','southern gulf islands','l','Mayne'],
+ POB:['Pender Island (Otter Bay)','Otter Bay','southern gulf islands','b','Pender'],
+ PST:['Saturna Island (Lyall Harbour)','Lyall Harbour','southern gulf islands','b','Saturna'],
+ BTW:['Brentwood Bay','Brentwood Bay','victoria','r'],
+ MIL:['Mill Bay','Mill Bay','','l'],
+ MCN:['Port McNeill','Port McNeill','','b'],
+ SOI:['Malcolm Island (Sointula)','Sointula','','r'],
+ ALR:['Cormorant Island (Alert Bay)','Alert Bay','','r'],
+ PPH:['Port Hardy (Bear Cove)','Bear Cove','port hardy','l','Port Hardy'],
+ PPR:['Prince Rupert','Prince Rupert','','r'],
+ KLE:['Klemtu','Klemtu','','l'],
+ PBB:['Bella Bella (McLoughlin Bay)','McLoughlin Bay','bella bella','l','Bella Bella'],
+ SHW:['Shearwater','Shearwater','','b'],
+ POF:['Ocean Falls','Ocean Falls','','t'],
+ BEC:['Bella Coola','Bella Coola','','r'],
+ PSK:['Graham Island (Skidegate)','Skidegate','haida gwaii','r'],
+ ALF:['Moresby Island (Alliford Bay)','Alliford Bay','haida gwaii','r']
+};
+const words=c=>(T[c][0]+' '+T[c][1]+' '+T[c][2]).toLowerCase();
+const short=c=>T[c][4]||T[c][1];
+
+/* ---------- Terminal positions and ferry tracks: OpenStreetMap contributors (ODbL) ---------- */
+const POS={TSA:[-123.1312,49.0066],HSB:[-123.2719,49.3757],SWB:[-123.4105,48.6892],NAN:[-123.9552,49.1938],DUK:[-123.8910,49.1625],NAH:[-123.9310,49.1661],GAB:[-123.8587,49.1778],LNG:[-123.4722,49.4338],BOW:[-123.3313,49.3795],CMX:[-124.9239,49.7410],PWR:[-124.5310,49.8350],TEX:[-124.6200,49.7948],SLT:[-124.1770,49.7810],ERL:[-124.0090,49.7530],CAM:[-125.2424,50.0283],QDR:[-125.2177,50.0422],HRB:[-125.2107,50.1035],COR:[-125.0539,50.1097],BKY:[-124.8466,49.5264],DNM:[-124.8237,49.5344],DNE:[-124.7090,49.4941],HRN:[-124.7045,49.5113],CHM:[-123.7142,48.9255],PEN:[-123.6613,48.9707],THT:[-123.6787,48.9804],CFT:[-123.6376,48.8657],VES:[-123.5727,48.8810],FUL:[-123.4511,48.7694],PLH:[-123.4460,48.8520],PSB:[-123.3150,48.8770],PVB:[-123.3250,48.8450],POB:[-123.3160,48.8013],PST:[-123.2014,48.7981],BTW:[-123.4673,48.5773],MIL:[-123.5178,48.6140],MCN:[-127.0853,50.5926],SOI:[-127.0182,50.6268],ALR:[-126.9314,50.5880],PPH:[-127.4569,50.7256],PPR:[-130.3541,54.2978],KLE:[-128.5258,52.6113],PBB:[-128.1420,52.1380],SHW:[-128.0850,52.1460],POF:[-127.6930,52.3530],BEC:[-126.7951,52.3753],PSK:[-132.0100,53.2460],ALF:[-131.9890,53.2110]};
+/* n = BC Ferries tracking page. track = one path per pair of neighbouring stops, [longitude, latitude].
+   The first stop is the "home" port: outbound leaves it, inbound returns to it. */
+const L=[
+ {id:'tsa-swb',n:0,stops:["TSA", "SWB"],track:[[[-123.1312,49.0066],[-123.1373,49.0031],[-123.2839,48.8945],[-123.2994,48.879],[-123.3077,48.8672],[-123.3104,48.8613],[-123.3136,48.8591],[-123.3175,48.8584],[-123.3283,48.8592],[-123.3392,48.861],[-123.3428,48.8609],[-123.3465,48.8601],[-123.3515,48.8565],[-123.3548,48.8509],[-123.3557,48.8474],[-123.355,48.8435],[-123.347,48.8335],[-123.3439,48.8279],[-123.3426,48.8106],[-123.3493,48.7851],[-123.3555,48.7707],[-123.3942,48.7374],[-123.4204,48.7214],[-123.4403,48.7111],[-123.4417,48.7086],[-123.4413,48.7063],[-123.4391,48.7039],[-123.4293,48.7001],[-123.4102,48.6946],[-123.4105,48.6892]]]},
+ {id:'tsa-duk',n:1,stops:["TSA", "DUK"],odds:'Duke Point',track:[[[-123.1312,49.0066],[-123.1373,49.0031],[-123.1411,49.0024],[-123.1727,49.0],[-123.2015,49.0001],[-123.217,49.0037],[-123.5065,49.1413],[-123.6237,49.1811],[-123.7624,49.2178],[-123.7769,49.2197],[-123.8141,49.2183],[-123.8371,49.216],[-123.8579,49.2123],[-123.8671,49.2097],[-123.8748,49.2067],[-123.8808,49.2033],[-123.8851,49.1988],[-123.8878,49.1939],[-123.8897,49.1887],[-123.891,49.1625]]]},
+ {id:'hsb-nan',n:3,stops:["HSB", "NAN"],track:[[[-123.2719,49.3757],[-123.2713,49.3802],[-123.2747,49.3832],[-123.2779,49.3839],[-123.2834,49.3837],[-123.2869,49.3829],[-123.296,49.3795],[-123.3032,49.3724],[-123.3251,49.3404],[-123.3309,49.3338],[-123.3391,49.3279],[-123.355,49.3212],[-123.3727,49.3171],[-123.8856,49.2244],[-123.9078,49.2182],[-123.9324,49.2086],[-123.9485,49.2035],[-123.9541,49.1991],[-123.9552,49.1938]]]},
+ {id:'hsb-lng',n:4,stops:["HSB", "LNG"],track:[[[-123.2719,49.3757],[-123.2702,49.3837],[-123.2711,49.386],[-123.2961,49.4159],[-123.3008,49.4197],[-123.3073,49.4219],[-123.3218,49.4232],[-123.4433,49.4266],[-123.4545,49.4285],[-123.4583,49.4306],[-123.4651,49.4366],[-123.4693,49.4367],[-123.4722,49.4338]]]},
+ {id:'hsb-bow',n:5,stops:["HSB", "BOW"],track:[[[-123.2719,49.3757],[-123.2713,49.3802],[-123.2724,49.3837],[-123.2742,49.3849],[-123.2791,49.386],[-123.3186,49.3828],[-123.3288,49.3796],[-123.3313,49.3795]]]},
+ {id:'tsa-sgi',n:2,stops:["TSA", "PSB", "PVB", "POB", "PLH"],name:'Southern Gulf Islands',end:'SGI',track:[[[-123.1312,49.0066],[-123.1297,49.0041],[-123.2836,48.8943],[-123.302,48.8761],[-123.3071,48.8745],[-123.315,48.877]],[[-123.315,48.877],[-123.3076,48.8741],[-123.3066,48.8723],[-123.3067,48.867],[-123.3095,48.861],[-123.313,48.8585],[-123.3174,48.8578],[-123.3427,48.8602],[-123.3483,48.8583],[-123.3525,48.8535],[-123.3524,48.8514],[-123.3495,48.8488],[-123.325,48.845]],[[-123.325,48.845],[-123.3333,48.8449],[-123.3371,48.8438],[-123.3426,48.8378],[-123.3434,48.8305],[-123.3316,48.8096],[-123.3291,48.8014],[-123.3235,48.7997],[-123.3162,48.8],[-123.316,48.8013]],[[-123.316,48.8013],[-123.3159,48.7999],[-123.3234,48.7986],[-123.338,48.7981],[-123.3628,48.8019],[-123.3841,48.8086],[-123.4076,48.8236],[-123.4217,48.8406],[-123.4395,48.8521],[-123.4422,48.853],[-123.4444,48.853],[-123.446,48.852]]]},
+ {id:'swb-sgi',n:7,stops:["SWB", "POB", "PST", "PVB", "PSB"],name:'Southern Gulf Islands',end:'SGI',track:[[[-123.4105,48.6892],[-123.4102,48.6946],[-123.398,48.6927],[-123.3816,48.6956],[-123.3643,48.7017],[-123.3556,48.7088],[-123.349,48.7188],[-123.3419,48.7353],[-123.333,48.7684],[-123.3304,48.7949],[-123.3158,48.7998],[-123.316,48.8013]],[[-123.316,48.8013],[-123.3163,48.8],[-123.3235,48.8],[-123.3287,48.8016],[-123.3327,48.8152],[-123.3282,48.8223],[-123.3207,48.8248],[-123.3085,48.8246],[-123.2655,48.8174],[-123.2196,48.8049],[-123.2014,48.7981]],[[-123.2014,48.7981],[-123.2028,48.7993],[-123.2192,48.8054],[-123.2651,48.8181],[-123.3237,48.8273],[-123.3364,48.8319],[-123.3401,48.8375],[-123.3368,48.8436],[-123.3332,48.8447],[-123.325,48.845]],[[-123.325,48.845],[-123.3495,48.8488],[-123.3524,48.8514],[-123.3525,48.8535],[-123.3483,48.8583],[-123.3427,48.8602],[-123.3174,48.8578],[-123.313,48.8585],[-123.3095,48.861],[-123.3067,48.867],[-123.3066,48.8723],[-123.3076,48.8741],[-123.315,48.877]]]},
+ {id:'swb-ful',n:6,stops:["SWB", "FUL"],track:[[[-123.4105,48.6892],[-123.4102,48.6946],[-123.4071,48.6967],[-123.4019,48.7031],[-123.4018,48.7075],[-123.4027,48.7104],[-123.4253,48.7435],[-123.4304,48.7489],[-123.453,48.768],[-123.4531,48.7687],[-123.4511,48.7694]]]},
+ {id:'btw-mil',n:16,stops:["BTW", "MIL"],track:[[[-123.4673,48.5773],[-123.4692,48.5772],[-123.4738,48.5787],[-123.4868,48.5841],[-123.4954,48.5905],[-123.5019,48.6015],[-123.5133,48.6116],[-123.5178,48.614]]]},
+ {id:'cft-ves',n:17,stops:["CFT", "VES"],track:[[[-123.6376,48.8657],[-123.5779,48.8814],[-123.5727,48.881]]]},
+ {id:'chm-tht',n:18,stops:["CHM", "PEN", "THT"],name:'Penelakut and Thetis Islands',track:[[[-123.7142,48.9255],[-123.7087,48.9341],[-123.7008,48.9419],[-123.6856,48.9486],[-123.6814,48.9497],[-123.6749,48.9539],[-123.6613,48.9707]],[[-123.6613,48.9707],[-123.6679,48.9663],[-123.6716,48.965],[-123.6759,48.9656],[-123.6787,48.968],[-123.6801,48.9708],[-123.6802,48.9766],[-123.6787,48.9804]]]},
+ {id:'nah-gab',n:19,stops:["NAH", "GAB"],track:[[[-123.931,49.1661],[-123.9311,49.1672],[-123.9297,49.1679],[-123.9152,49.1682],[-123.8695,49.1783],[-123.8587,49.1778]]]},
+ {id:'bky-dnm',n:20,stops:["BKY", "DNM"],track:[[[-124.8466,49.5264],[-124.8237,49.5344]]]},
+ {id:'dne-hrn',flag:'Denman-Hornby',n:20,stops:["DNE", "HRN"],track:[[[-124.709,49.4941],[-124.7044,49.5064],[-124.7045,49.5113]]]},
+ {id:'cam-qdr',flag:'Quadra',n:21,stops:["CAM", "QDR"],track:[[[-125.2424,50.0283],[-125.2352,50.0306],[-125.2253,50.042],[-125.2213,50.0432],[-125.2177,50.0422]]]},
+ {id:'hrb-cor',n:22,stops:["HRB", "COR"],track:[[[-125.2107,50.1035],[-125.2127,50.1036],[-125.2137,50.1044],[-125.2113,50.1068],[-125.2041,50.1101],[-125.1978,50.1107],[-125.0759,50.1006],[-125.0673,50.1014],[-125.0611,50.1032],[-125.0549,50.1075],[-125.0539,50.1097]]]},
+ {id:'cmx-pwr',n:23,stops:["CMX", "PWR"],odds:'Powell River',track:[[[-124.9239,49.741],[-124.9196,49.7414],[-124.7079,49.8164],[-124.7012,49.8183],[-124.6863,49.8208],[-124.541,49.8284],[-124.5373,49.8292],[-124.5342,49.8308],[-124.531,49.835]]]},
+ {id:'pwr-tex',n:24,stops:["PWR", "TEX"],track:[[[-124.531,49.835],[-124.532,49.83],[-124.5358,49.8268],[-124.608,49.8069],[-124.6133,49.8033],[-124.617,49.7961],[-124.62,49.7948]]]},
+ {id:'erl-slt',n:29,stops:["ERL", "SLT"],track:[[[-124.009,49.753],[-124.0083,49.758],[-124.0004,49.7613],[-123.9944,49.7626],[-123.9876,49.7651],[-123.9834,49.7682],[-123.9805,49.7708],[-123.9819,49.7741],[-123.9876,49.777],[-124.0049,49.7833],[-124.026,49.7885],[-124.0401,49.7909],[-124.0506,49.7917],[-124.0631,49.7915],[-124.0746,49.7891],[-124.0873,49.7842],[-124.1117,49.7768],[-124.1352,49.7718],[-124.1457,49.7705],[-124.1589,49.7712],[-124.1702,49.774],[-124.1743,49.7796],[-124.177,49.781]]]},
+ {id:'mcn-soi',flag:'Alert Bay',n:25,stops:["MCN", "SOI"],track:[[[-127.0853,50.5926],[-127.0593,50.5986],[-127.0434,50.5995],[-127.0374,50.602],[-127.0359,50.6035],[-127.0319,50.6204],[-127.0289,50.625],[-127.0182,50.6268]]]},
+ {id:'mcn-alr',flag:'Alert Bay',n:25,stops:["MCN", "ALR"],track:[[[-127.0853,50.5926],[-127.0643,50.5949],[-127.0421,50.5949],[-127.0323,50.5936],[-127.0002,50.592],[-126.9673,50.5838],[-126.959,50.5829],[-126.9456,50.5839],[-126.9407,50.5868],[-126.9314,50.588]]]},
+ {id:'soi-alr',flag:'Alert Bay',n:25,stops:["SOI", "ALR"],track:[[[-127.0182,50.6268],[-127.0212,50.624],[-127.0208,50.6203],[-127.0165,50.6127],[-127.0126,50.6087],[-126.9875,50.5931],[-126.9707,50.5863],[-126.9632,50.585],[-126.9515,50.5846],[-126.9467,50.5856],[-126.9432,50.5874],[-126.9383,50.5884],[-126.9314,50.588]]]},
+ {id:'pph-ppr',n:13,stops:["PPH", "PBB", "KLE", "PPR"],name:'Prince Rupert (Inside Passage)',track:[[[-127.4569,50.7256],[-127.4649,50.7294],[-127.444,50.797],[-127.4488,50.813],[-127.4958,50.8456],[-127.6693,50.9139],[-127.7517,50.9627],[-127.8216,51.0737],[-127.8617,51.2221],[-127.8596,51.4507],[-127.867,51.52],[-127.9272,51.7269],[-127.9395,51.8618],[-127.9376,52.0543],[-127.9607,52.0714],[-127.9889,52.0782],[-128.0519,52.0748],[-128.1033,52.0845],[-128.1238,52.0996],[-128.1322,52.1334],[-128.142,52.138]],[[-128.142,52.138],[-128.1378,52.139],[-128.1373,52.1417],[-128.139,52.1488],[-128.1383,52.1526],[-128.125,52.1738],[-128.1225,52.1761],[-128.1093,52.1833],[-128.1067,52.1856],[-128.1062,52.1909],[-128.1086,52.1934],[-128.1417,52.2094],[-128.1584,52.2166],[-128.1752,52.2217],[-128.2754,52.2416],[-128.4079,52.2522],[-128.4321,52.2602],[-128.4838,52.2984],[-128.5098,52.328],[-128.5246,52.3568],[-128.5206,52.3774],[-128.4736,52.4457],[-128.4628,52.4684],[-128.4608,52.4824],[-128.4836,52.5734],[-128.4954,52.6048],[-128.4985,52.6091],[-128.5033,52.612],[-128.5118,52.6133],[-128.5258,52.6113]],[[-128.5258,52.6113],[-128.5048,52.6172],[-128.505,52.6294],[-128.5336,52.6424],[-128.5402,52.6699],[-128.5654,52.7038],[-128.5184,52.9018],[-128.5203,52.9693],[-128.5315,53.0152],[-128.5713,53.0931],[-128.621,53.1548],[-128.7028,53.1731],[-128.8703,53.2722],[-128.8998,53.3017],[-129.0336,53.3119],[-129.1121,53.3014],[-129.1368,53.3027],[-129.3013,53.3547],[-129.3955,53.4065],[-129.4463,53.4434],[-129.6489,53.5647],[-129.7039,53.6049],[-129.8014,53.7003],[-129.8333,53.7226],[-129.9309,53.7775],[-130.0929,53.8846],[-130.1799,53.9146],[-130.1918,53.9256],[-130.2314,54.0211],[-130.3015,54.0918],[-130.3201,54.1227],[-130.3649,54.2754],[-130.3646,54.2934],[-130.3541,54.2978]]]},
+ {id:'pbb-bec',n:13,stops:["PBB", "SHW", "POF", "BEC"],name:'Bella Coola (Central Coast)',track:[[[-128.142,52.138],[-128.1393,52.1385],[-128.1378,52.1402],[-128.1395,52.1488],[-128.1388,52.1526],[-128.1365,52.1567],[-128.131,52.161],[-128.1255,52.1635],[-128.1187,52.1648],[-128.1014,52.1651],[-128.0922,52.1615],[-128.0827,52.1521],[-128.0816,52.15],[-128.0815,52.1471],[-128.085,52.146]],[[-128.085,52.146],[-128.0818,52.1473],[-128.0832,52.152],[-128.0928,52.1612],[-128.1013,52.1647],[-128.1187,52.1645],[-128.1249,52.1629],[-128.1299,52.1601],[-128.1341,52.1562],[-128.1369,52.1488],[-128.1351,52.1419],[-128.1304,52.1336],[-128.122,52.0999],[-128.1161,52.0919],[-128.1024,52.0855],[-128.0516,52.0759],[-128.0415,52.0756],[-127.9975,52.0799],[-127.9885,52.0793],[-127.9599,52.0724],[-127.9457,52.0721],[-127.9331,52.0753],[-127.9098,52.0947],[-127.8926,52.112],[-127.8825,52.126],[-127.8606,52.1686],[-127.7744,52.2716],[-127.7578,52.299],[-127.7542,52.3146],[-127.7369,52.3405],[-127.7228,52.3514],[-127.7173,52.3526],[-127.7003,52.3517],[-127.693,52.353]],[[-127.693,52.353],[-127.7004,52.3512],[-127.7171,52.3521],[-127.7223,52.351],[-127.7362,52.3402],[-127.7534,52.3144],[-127.7569,52.2989],[-127.7714,52.2673],[-127.7705,52.2631],[-127.767,52.2596],[-127.7599,52.2571],[-127.75,52.2573],[-127.6618,52.2759],[-127.6378,52.2768],[-127.5992,52.2853],[-127.5709,52.3041],[-127.5409,52.3141],[-127.4871,52.3272],[-127.4652,52.3437],[-127.4558,52.3558],[-127.4544,52.3805],[-127.4507,52.3858],[-127.4416,52.3901],[-127.4166,52.3947],[-127.3803,52.4114],[-127.3652,52.4123],[-127.3468,52.4097],[-127.3289,52.4136],[-127.288,52.4423],[-127.2735,52.448],[-127.2577,52.4465],[-127.2166,52.4257],[-127.2173,52.414],[-127.2308,52.3906],[-127.23,52.3807],[-127.213,52.3762],[-127.183,52.3558],[-127.1632,52.3308],[-127.1019,52.3172],[-126.9799,52.3226],[-126.9462,52.3488],[-126.8518,52.3772],[-126.8158,52.3817],[-126.7986,52.3801],[-126.7961,52.379],[-126.7949,52.3774],[-126.7951,52.3753]]]},
+ {id:'ppr-psk',n:13,stops:["PPR", "PSK"],track:[[[-130.3541,54.2978],[-130.3632,54.2966],[-130.3656,54.2904],[-130.3497,54.2256],[-130.3602,54.1641],[-130.4884,54.1077],[-130.5848,54.0431],[-130.6326,54.0461],[-130.6914,54.0633],[-130.7403,54.0541],[-130.7871,53.9906],[-130.9124,53.9373],[-131.6352,53.5652],[-131.8238,53.4605],[-131.8759,53.4398],[-131.8933,53.4117],[-131.888,53.3757],[-131.9063,53.3275],[-131.9612,53.2519],[-131.9821,53.2403],[-132.0055,53.2408],[-132.01,53.246]]]},
+ {id:'psk-alf',n:13,stops:["PSK", "ALF"],ship:'Kwuna',track:[[[-132.01,53.246],[-132.0097,53.2409],[-132.0049,53.2293],[-132.0037,53.2179],[-131.989,53.211]]]}
+];
+/* Tracking images are Web Mercator at a whole zoom level: [zoom, x, y, terminal at that pixel] */
+const FRAME={0:[10,373,98,'TSA'],1:[9,421,375,'TSA'],2:[10,403,143,'TSA'],3:[9,421,375,'TSA'],4:[11,412,300,'HSB'],5:[12,376,250,'HSB'],6:[11,229,240,'FUL'],7:[10,212,384,'SWB'],13:[7,268,40,'PPR'],16:[12,323,329,'BTW'],17:[12,332,235,'VES'],18:[12,359,246,'PEN'],19:[12,388,254,'GAB'],20:[12,119,204,'DNM'],21:[12,275,245,'QDR'],22:[11,398,184,'COR'],23:[10,124,266,'CMX'],24:[12,393,165,'PWR'],25:[12,463,384,'ALR'],29:[11,122,238,'SLT']};
+for(const l of L){l.a=l.stops[0];l.b=l.stops.at(-1);
+ l.pairs=[];l.stops.forEach((x,i)=>l.stops.forEach((y,j)=>{if(i<j&&(!l.end||i===0))l.pairs.push([x,y])}));}
+const title=(l,d)=>{const e=l.name||T[l.b][0],h=T[l.a][0];return d==='in'?`${e} to ${h}`:`${h} to ${e}`};
+const codes=(l,d)=>l.end?(d==='out'?[l.a+'SGI']:l.pairs.map(p=>p[1]+p[0])):l.pairs.map(p=>d==='out'?p[0]+p[1]:p[1]+p[0]);
+
+/* ---------- Helpers ---------- */
+const $=i=>document.getElementById(i);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const dist=(a,b)=>Math.hypot(b[0]-a[0],b[1]-a[1]);
+/* plane = Web Mercator in degrees, so angles and distances match the screen */
+const toP=c=>[c[0],Math.log(Math.tan(Math.PI/4+c[1]*Math.PI/360))*180/Math.PI];
+const toG=p=>[p[0],Math.atan(Math.exp(p[1]*Math.PI/180))*360/Math.PI-90];
+const TZ='America/Vancouver';
+const ymd=d=>new Intl.DateTimeFormat('en-CA',{timeZone:TZ,year:'numeric',month:'2-digit',day:'2-digit'}).format(d);
+const addDays=(s,n)=>{const d=new Date(s+'T12:00:00Z');d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10)};
+const dayName=(s,o={weekday:'short',day:'numeric'})=>new Date(s+'T12:00:00Z').toLocaleDateString('en-CA',{...o,timeZone:'UTC'});
+const mins=t=>{const m=/(\d+):(\d+)\s*([ap])/i.exec(t||'');return m?(m[1]%12+(m[3].toLowerCase()==='p'?12:0))*60+ +m[2]:null};
+const nowMins=()=>{const p=new Intl.DateTimeFormat('en-GB',{timeZone:TZ,hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(new Date()).split(':');return p[0]*60+ +p[1]};
+const window4=()=>{const t=ymd(new Date());return[0,1,2,3].map(n=>addDays(t,n))};
+const timeOf=d=>new Date(d).toLocaleTimeString('en-CA',{timeZone:TZ,hour:'numeric',minute:'2-digit'});
+
+const lens=P=>P.slice(1).map((p,i)=>dist(P[i],p));
+function at(P,f){const l=lens(P),tot=l.reduce((a,b)=>a+b,0);let d=Math.max(0,Math.min(1,f))*tot;for(let i=0;i<l.length;i++){if(d<=l[i]||i===l.length-1){const t=l[i]?d/l[i]:0,a=P[i],b=P[i+1];return{i,p:[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t],ang:Math.atan2(b[1]-a[1],b[0]-a[0])}}d-=l[i]}}
+function cut(P,f0,f1){const a=at(P,f0),b=at(P,f1);return[a.p,...P.slice(a.i+1,b.i+1),b.p]}
+/* nearest point on a path: {f,d,tan} */
+function project(P,q){const l=lens(P),tot=l.reduce((a,b)=>a+b,0);let run=0,best={d:1e9};l.forEach((n,i)=>{const a=P[i],b=P[i+1],vx=b[0]-a[0],vy=b[1]-a[1];const t=Math.max(0,Math.min(1,((q[0]-a[0])*vx+(q[1]-a[1])*vy)/(n*n||1)));const d=dist(q,[a[0]+vx*t,a[1]+vy*t]);if(d<best.d)best={d,f:(run+n*t)/tot,tan:[vx/n,vy/n]};run+=n});return best}
+for(const l of L){l.P=[];const run=[0];let d=0;l.track.forEach((g,i)=>{const q=g.map(toP);d+=lens(q).reduce((a,b)=>a+b,0);run.push(d);l.P.push(...(i?q.slice(1):q))});l.sf=run.map(x=>x/d)}
+const pxOf=(n,x,y)=>{const[z,ax,ay,t]=FRAME[n],s=360/(256*2**z),o=toP(POS[t]);return[o[0]+(x-ax)*s,o[1]-(y-ay)*s]};
+const HEAD={N:[0,1],NE:[.7,.7],E:[1,0],SE:[.7,-.7],S:[0,-1],SW:[-.7,-.7],W:[-1,0],NW:[-.7,.7]};
+
+/* ---------- State ---------- */
+let ships=[],sail={},notices=[],odds=null,watch=null,ownModel='',posAt=null,posErr=0,apiAt=null,apiErr=false,oddsErr=false;
+let sel=null,dir='all';            // sel: {line} or {term}
+
+/* ---------- Live positions ---------- */
+function parseTrack(n,html){
+ const st={};for(const m of html.matchAll(/<td>([^<&]+)<\/td>\s*<td>([^<]*)<\/td>\s*<td>([^<]*)<\/td>\s*<td>([^<]*)<\/td>/g))st[m[1].trim()]={status:m[2].trim(),upd:m[4].trim()};
+ const out=[];
+ for(const b of html.split(/if \(x >= /).slice(1)){
+  const c=/^(\d+) && y >= (\d+)/.exec(b);if(!c)continue;
+  const g=k=>(new RegExp(k+': <b>([^<]*)</b>').exec(b)||[])[1]||'';
+  const name=(/<td><b>([^<]*)<\/b><\/td>/.exec(b)||[])[1];if(!name)continue;
+  out.push({n,name,x:+c[1]+7,y:+c[2]+7,dest:g('Destination'),head:g('Heading'),kn:parseFloat(g('Speed'))||0,...st[name]});
+ }
+ return out;
+}
+const termByText=s=>{s=s.toLowerCase();return s&&Object.keys(T).find(c=>s.includes(T[c][1].toLowerCase()))};
+function place(v){
+ const c=termByText(v.dest),q=pxOf(v.n,v.x,v.y),px=360/(256*2**FRAME[v.n][0]),moving=v.kn>=1;
+ const near=Object.keys(POS).map(k=>[k,dist(q,toP(POS[k]))/px]).sort((a,b)=>a[1]-b[1])[0];
+ let port=!moving&&near[1]<14?near[0]:null,best=null;
+ const pool=L.filter(l=>l.ship?v.name===l.ship:v.name!=='Kwuna');
+ const cand=port?[pool.filter(l=>l.n===v.n&&l.stops.includes(port)&&(!c||l.stops.includes(c))),pool.filter(l=>l.n===v.n&&l.stops.includes(port)),pool.filter(l=>l.stops.includes(port))].find(a=>a.length)||[]
+  :pool.filter(l=>l.n===v.n&&(!c||l.stops.includes(c)));
+ for(const l of cand){const p=project(l.P,q);if(!best||p.d<best.p.d*.98)best={l,p}}
+ if(!best||best.p.d/px>50)return null;
+ const{l,p}=best;let d;
+ if(port===l.a)d='out';else if(port===l.b)d='in';
+ else if(c===l.a)d='in';else if(c===l.b)d='out';
+ else{const h=HEAD[v.head];d=h&&h[0]*p.tan[0]+h[1]*p.tan[1]<0?'in':'out'}
+ return{...v,l,f:port?l.sf[l.stops.indexOf(port)]:p.f,d,moving,port};
+}
+async function loadShips(){
+ const ids=[...new Set(L.map(l=>l.n))];let bad=0;
+ const res=await Promise.all(ids.map(n=>fetch(VESSEL+n+'.html?t='+Date.now()).then(r=>{if(!r.ok)throw 0;return r.text()}).then(t=>parseTrack(n,t)).catch(()=>{bad++;return[]})));
+ posErr=bad;
+ if(bad<ids.length){const seen={};for(const v of res.flat()){const p=place(v);if(p&&!/off line/i.test(p.status||'')&&!seen[p.name])seen[p.name]=p}ships=Object.values(seen);posAt=new Date()}
+ draw();panel();
+}
+
+/* ---------- Notices ---------- */
+const MON='January|February|March|April|May|June|July|August|September|October|November|December';
+const monN=m=>MON.split('|').indexOf(m)+1;
+function noticeDays(body,win){       // which of the next 4 days a notice covers; later = first date past the window
+ const thisY=+win[0].slice(0,4),stampLine=(/^\s*(?:Updated|Issued|Reissued)[^\n]*/i.exec(body)||[''])[0];
+ const text=body.slice(stampLine.length);
+ const mk=(m,d,y)=>{let Y=+y||thisY;const s=()=>`${Y}-${String(monN(m)).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+  if(!y){const diff=(new Date(s())-new Date(win[0]))/864e5;if(diff>200)Y--;if(diff<-200)Y++}return s()};
+ const spans=[];
+ const re=new RegExp(`(${MON})\\s+(\\d{1,2})(?!\\d)(?:,?\\s*(\\d{4}))?(?:\\s*(?:–|-|to|and)\\s*(?:(${MON})\\s+)?(\\d{1,2})(?![\\d:])(?:,?\\s*(\\d{4}))?)?`,'g');
+ for(const m of text.matchAll(re)){const a=mk(m[1],m[2],m[3]||(m[5]&&!m[4]?m[6]:'')),b=m[5]?mk(m[4]||m[1],m[5],m[6]||m[3]):a;spans.push([a,b<a?a:b])}
+ if(/\b(today|tonight|this (morning|afternoon|evening))\b/i.test(text)&&!spans.length){const m=new RegExp(`(${MON})\\s+(\\d{1,2})(?:,?\\s*(\\d{4}))?`).exec(stampLine);const d=m?mk(m[1],m[2],m[3]):win[0];spans.push([d,d])}
+ const days=win.filter(d=>spans.some(([a,b])=>a<=d&&d<=b));
+ const later=spans.map(s=>s[0]).filter(d=>d>win[3]).sort()[0]||null;
+ const last=spans.map(s=>s[1]).sort().at(-1);
+ return{days,later,ended:last&&last<win[0]?last:null};
+}
+function readNotice(x,routeCodes,win){
+ const body=x.body||'',t=(x.title||'')+'\n'+body;
+ // skip paragraphs about bookings and about the sailings that still run
+ const core=body.split('\n\n').filter(q=>!/booking|final opportunity|last (sailing|opportunity)|will (operate|proceed)/i.test(q)).join('\n\n');
+ const resumed=/resum(e|ption|ing) of service|service (will|has) resume/i.test(t);
+ const cancelled=/cancelled sailings?\b[^\n]*?:|(must be|have been|has been|are) cancelled/i.test((x.title||'')+'\n'+core);
+ const risky=/at risk of/i.test(t);
+ const kind=resumed?'info':cancelled?'cancel':risky?'risk':'info';
+ const when=noticeDays(body,win);
+ const times=[];for(const m of core.matchAll(/(\d{1,2}:\d{2}\s*[ap]m)\s+(?:departing|leaving)\s+([^\d]{3,60})/gi)){
+  const w=m[2].toLowerCase();const c=Object.keys(T).map(c=>[c,w.indexOf(T[c][1].toLowerCase())]).filter(z=>z[1]>=0).sort((a,b)=>a[1]-b[1])[0];if(c)times.push({t:m[1].toLowerCase(),c:c[0]})}
+ // BC Ferries tags some notices to routes they don't mention: keep a line only if the text names both its ends
+ const low=t.toLowerCase(),named=c=>low.includes(T[c][1].toLowerCase())||(T[c][4]&&low.includes(T[c][4].toLowerCase()));
+ const tagged=L.filter(l=>['out','in'].some(d=>codes(l,d).some(c=>routeCodes.has(c)))||l.pairs.some(p=>routeCodes.has(p[0]+p[1])||routeCodes.has(p[1]+p[0])));
+ const strict=tagged.filter(l=>named(l.a)&&(l.end?/gulf islands/.test(low)||l.stops.slice(1).some(named):l.stops.slice(1).some(named)));
+ const lines=strict.length?strict:tagged;
+ const over=kind!=='info'&&when.days.length===1&&when.days[0]===win[0]&&times.length&&times.every(z=>mins(z.t)<nowMins());
+ const first=body.split('\n').map(s=>s.trim()).filter(s=>s&&!/^(updated|issued|reissued)/i.test(s))[0]||'Service notice';
+ const head=x.title||(resumed?'Service resuming':kind==='cancel'?'Sailings cancelled':kind==='risk'?'Sailings at risk of cancellation':first.length>90?first.slice(0,88)+'…':first);
+ return{id:x.id,head,body,kind,times,lines,over,url:/^https:\/\/www\.bcferries\.com\//.test(x.url||'')?x.url:'https://www.bcferries.com/current-conditions/service-notices',...when};
+}
+async function loadApi(){
+ try{
+  const[c,n]=await Promise.all(['capacity/','noncapacity/'].map(p=>fetch(API+p).then(r=>{if(!r.ok)throw 0;return r.json()})));
+  const win=window4(),raw={};sail={};
+  for(const r of[...n.routes,...c.routes]){
+   const cc=r.currentConditions;const live=cc&&cc.sailings&&cc.sailings.length?cc.sailings:r.sailings||[];
+   sail[r.routeCode]={date:r.serviceDate,list:live};
+   for(const x of[...(r.notices||[]),...(cc&&cc.notices||[])]){(raw[x.id]??={x,codes:new Set}).codes.add(r.routeCode);if(!raw[x.id].x.title&&x.title)raw[x.id].x=x}
+  }
+  notices=Object.values(raw).map(o=>readNotice(o.x,o.codes,win));
+  apiAt=n.meta&&n.meta.generatedAt||new Date();apiErr=false;
+ }catch(e){apiErr=true}
+ draw();panel();
+}
+async function loadOdds(){
+ if(ODDS)try{watch=await fetch(ODDS+'?t='+Date.now()).then(r=>{if(!r.ok)throw 0;return r.json()});oddsErr=false}catch(e){oddsErr=true}
+ await new Promise(ok=>{const t=document.createElement('script');t.src=OWN+'?t='+Date.now();t.onload=t.onerror=()=>{t.remove();ok()};document.head.append(t)});
+ ownModel=(window.FERRY_FORECAST||{}).model;odds=pickFeed(watch,window.FERRY_FORECAST);
+ draw();panel();
+}
+
+/* ---------- Alerts: next four days, per line ---------- */
+const hasFlags=l=>!!(l.flag&&odds&&(odds.flag_routes||[]).includes(l.flag));
+const hour=h=>(h%12||12)+(h<12?' am':' pm');
+// wind-risk flags still ahead, for routes whose history is too thin for a percentage
+const windFlags=(l,day)=>!hasFlags(l)?[]:(odds.flags||[]).filter(f=>f.route===l.flag&&f.date===day&&(day!==ymd(new Date())||f.to*60>nowMins()));
+const spans=f=>[...f].sort((a,b)=>a.from-b.from).reduce((o,x)=>{const z=o.at(-1);if(z&&z.to>=x.from)z.to=Math.max(z.to,x.to);else o.push({...x});return o},[]);
+const hoursOld=t=>(Date.now()-new Date(t))/36e5;
+// Ferry Watch comes first. The backup takes over when it is missing or too old, and fills in days and wind-risk flags it lacks.
+function pickFeed(w,own){
+ if(!own||!own.at)return w;if(own.model==='mac'&&(!w||new Date(own.at)>=new Date(w.at)))return own; // same method run on this Mac: newest wins
+ if(!w||(hoursOld(w.at)>BACKUP_AFTER_H&&new Date(own.at)>new Date(w.at)))return own;
+ const o={...w,days:(w.days||[]).map(d=>({...d})),risk:[...(w.risk||[])],filled:[]};
+ if(!w.flag_routes)Object.assign(o,{flags:own.flags,flag_routes:own.flag_routes,flagsAt:own.at});
+ for(const d of hoursOld(own.at)<=ODDS_MAX_H?own.days:[])for(const k of Object.keys(d)){
+  if(k==='date')continue;let row=o.days.find(x=>x.date===d.date);if(!row)o.days.push(row={date:d.date});
+  if(typeof row[k]==='number')continue;row[k]=d[k];o.filled.push(d.date);o.risk.push(...own.risk.filter(x=>x.route===k&&x.date===d.date));
+ }
+ return o;
+}
+const oddsAge=()=>odds?hoursOld(odds.at):null,flagAge=()=>odds?hoursOld(odds.flagsAt||odds.at):null;
+// same words as ferry_watch.py
+const chance=p=>p>=35?'High':p>=20?'Elevated':p>=10?'Possible':'Low';
+const feedName=()=>odds&&odds.model==='backup'?'backup forecast':'Ferry Watch';
+function outlook(l){
+ return window4().map(day=>{
+  const ns=notices.filter(n=>n.lines.includes(l)&&n.days.includes(day)&&!n.over);
+  const row=l.odds&&odds?(odds.days||[]).find(d=>d.date===day):null,raw=row&&typeof row[l.odds]==='number'?row[l.odds]:null;
+  let p=raw;if(raw>=20&&day===ymd(new Date())){const left=(odds.risk||[]).filter(r=>r.route===l.odds&&r.date===day&&new Date(r.end)>new Date()).map(r=>r.p);p=left.length?Math.max(...left):null}
+  const wf=windFlags(l,day);
+  const kind=ns.some(n=>n.kind==='cancel')?'cancel':ns.some(n=>n.kind==='risk')||p>=20?'risk':wf.length?'wind':'';
+  return{day,ns,p,wf,kind};
+ });
+}
+function lineAlert(l){const o=outlook(l);for(const k of['cancel','risk','wind']){const i=o.findIndex(d=>d.kind===k);if(i>=0)return{...o[i],i}}return null}
+const relDay=(i,day)=>i===0?'today':i===1?'tomorrow':dayName(day,{weekday:'long'});
+
+/* ---------- Map ---------- */
+const wrap=$('wrap'),COL={out:'#003366',in:'#0091c7'};
+const HOME=[[-127.55,48.42],[-122.75,50.72]],COAST=[[-132.3,48.4],[-122.7,54.45]];
+const visDirs=()=>dir==='all'?['out','in']:[dir];
+const inSel=l=>!sel||(sel.line?sel.line===l:l.stops.includes(sel.term));
+const small=()=>wrap.clientWidth<600;
+let map=null,ready=false;
+const feat=(type,coordinates,properties)=>({type:'Feature',geometry:{type,coordinates},properties});
+const fc=features=>({type:'FeatureCollection',features});
+const pad=()=>small()?{top:60,bottom:60,left:50,right:50}:{top:70,bottom:80,left:110,right:150};
+function go(animate=true,box){
+ if(!map)return;let b=box||HOME;
+ if(sel){const P=L.filter(inSel).flatMap(l=>l.track.flat()),X=P.map(p=>p[0]),Y=P.map(p=>p[1]);b=[[Math.min(...X),Math.min(...Y)],[Math.max(...X),Math.max(...Y)]]}
+ map.fitBounds(b,{padding:sel?pad():12,maxZoom:13.5,duration:animate&&!matchMedia('(prefers-reduced-motion:reduce)').matches?800:0});
+}
+function canvas(w,h,f){const c=document.createElement('canvas');c.width=w*3;c.height=h*3;const x=c.getContext('2d');x.scale(3,3);f(x);return x.getImageData(0,0,w*3,h*3)}
+function icons(){
+ const add=(n,w,h,f)=>map.addImage(n,canvas(w,h,f),{pixelRatio:3});
+ for(const d of['out','in']){
+  add('ship-'+d,22,28,x=>{x.beginPath();x.moveTo(11,2);x.lineTo(18.5,11);x.lineTo(18.5,25);x.lineTo(3.5,25);x.lineTo(3.5,11);x.closePath();x.lineJoin='round';x.strokeStyle='#fff';x.lineWidth=4;x.stroke();x.fillStyle=COL[d];x.fill();x.fillStyle='#fff';x.beginPath();x.moveTo(11,8);x.lineTo(15,14);x.lineTo(7,14);x.fill()});
+  add('dock-'+d,14,14,x=>{x.fillStyle='#fff';x.fillRect(0,0,14,14);x.fillStyle=COL[d];x.fillRect(1.5,1.5,11,11);x.fillStyle='#fff';x.fillRect(5,5,4,4)});
+  add('chev-'+d,8,8,x=>{x.strokeStyle='#fff';x.lineWidth=1.6;x.beginPath();x.moveTo(2.8,1.8);x.lineTo(5.2,4);x.lineTo(2.8,6.2);x.stroke()});
+ }
+ for(const[k,bg,fg]of[['cancel','#c62035','#fff'],['risk','#f9ea4f','#111'],['wind','#fffef0','#8a7a00']])add('warn-'+k,26,24,x=>{x.beginPath();x.moveTo(13,3);x.lineTo(23.5,21);x.lineTo(2.5,21);x.closePath();x.lineJoin='round';x.strokeStyle=fg;x.lineWidth=3;x.stroke();x.fillStyle=bg;x.fill();x.fillStyle=fg;x.fillRect(12,9,2,6);x.fillRect(12,16.5,2,2)});
+}
+function layers(){
+ for(const s of['base','todo','done','ships','terms','badges'])map.addSource(s,{type:'geojson',data:fc([])});
+ const on=(a,b=.12)=>['case',['get','on'],a,b],col=['match',['get','d'],'out',COL.out,COL.in],off=['interpolate',['linear'],['zoom'],6,1.9,9,3.4,12,5],w=k=>['interpolate',['linear'],['zoom'],6,2.4*k,9,4.6*k,12,6.5*k];
+ const line=(id,source,paint,layout={})=>map.addLayer({id,type:'line',source,layout:{'line-join':'round',...layout},paint:{'line-offset':off,...paint}});
+ line('casing','base',{'line-color':'#fff','line-width':w(1.45),'line-opacity':on(.9,0)});
+ line('base','base',{'line-color':['match',['get','d'],'out','#7f9ab8','#7cc6e6'],'line-width':w(1),'line-opacity':on(1)});
+ line('todo-bg','todo',{'line-color':'#fff','line-width':w(1.45),'line-opacity':on(1,0)});
+ line('todo','todo',{'line-color':col,'line-width':w(1),'line-dasharray':[1.5,1],'line-opacity':on(1)});
+ line('done','done',{'line-color':col,'line-width':w(1),'line-opacity':on(1)},{'line-cap':'round'});
+ line('hit','base',{'line-color':'#000','line-opacity':0,'line-width':16});
+ map.addLayer({id:'chev',type:'symbol',source:'done',filter:['get','on'],minzoom:8.5,layout:{'symbol-placement':'line','symbol-spacing':70,'icon-image':['concat','chev-',['get','d']],'icon-offset':[0,4.4],'icon-allow-overlap':true,'icon-ignore-placement':true,'icon-rotation-alignment':'map'}});
+ map.addLayer({id:'dots',type:'circle',source:'terms',paint:{'circle-radius':['interpolate',['linear'],['zoom'],6,2.6,9,5,12,8],'circle-color':'#fff','circle-stroke-color':'#1b2a38','circle-stroke-width':['interpolate',['linear'],['zoom'],6,1.3,9,2.2,12,3],'circle-opacity':on(1),'circle-stroke-opacity':on(1)}});
+ map.addLayer({id:'names',type:'symbol',source:'terms',filter:['get','on'],layout:{'text-field':['get','name'],'text-font':['Noto Sans Bold'],'text-size':['interpolate',['linear'],['zoom'],6,11,9,13,12,16],'text-variable-anchor':['left','right','top','bottom'],'text-radial-offset':.85,'text-justify':'auto','symbol-sort-key':['get','rank'],'text-max-width':9},paint:{'text-color':'#003366','text-halo-color':'#fff','text-halo-width':2}});
+ map.addLayer({id:'dock',type:'symbol',source:'ships',minzoom:7.6,filter:['!',['get','go']],layout:{'icon-image':['concat','dock-',['get','d']],'icon-offset':['get','slot'],'icon-allow-overlap':true},paint:{'icon-opacity':on(1,0)}});
+ map.addLayer({id:'warn',type:'symbol',source:'badges',filter:['==',['get','t'],'warn'],layout:{'icon-image':['concat','warn-',['get','kind']],'icon-allow-overlap':true,'icon-size':['interpolate',['linear'],['zoom'],6,.75,9,1]},paint:{'icon-opacity':on(1,0)}});
+ map.addLayer({id:'ship',type:'symbol',source:'ships',filter:['get','go'],layout:{'icon-image':['concat','ship-',['get','d']],'icon-rotate':['get','rot'],'icon-rotation-alignment':'map','icon-offset':[4,0],'icon-allow-overlap':true,'icon-size':['interpolate',['linear'],['zoom'],6,.62,9,.9,12,1.15],'text-field':['step',['zoom'],'',8.4,['get','label']],'text-font':['Noto Sans Bold'],'text-size':13,'text-variable-anchor':['top','bottom','left','right'],'text-radial-offset':1.4,'text-optional':true},paint:{'icon-opacity':on(1,.12),'text-opacity':on(1,0),'text-color':'#111','text-halo-color':'#fff','text-halo-width':2}});
+}
+const MAJOR='TSA HSB SWB NAN DUK PWR CMX PPR PPH CAM MCN BEC PSK LNG'.split(' ');
+function draw(){
+ if(!ready)return;const base=[],todo=[],done=[],shipF=[],badge=[],used={};
+ for(const l of L){
+  const on=inSel(l);
+  for(const d of visDirs()){
+   const P=d==='out'?l.P:[...l.P].reverse(),q=f=>d==='out'?f:1-f,geo=(a,b)=>cut(P,a,b).map(toG),pr={l:l.id,d,on};
+   base.push(feat('LineString',P.map(toG),pr));
+   const mine=ships.filter(v=>v.l===l&&v.d===d).sort((a,b)=>q(a.f)-q(b.f)),mv=mine.filter(v=>!v.port);
+   // each ferry: solid behind it, dashed ahead; two ferries on one track split the gap between them
+   mv.forEach((v,i)=>{const f=q(v.f),a=i?(q(mv[i-1].f)+f)/2:0,b=i<mv.length-1?(f+q(mv[i+1].f))/2:1;
+    if(f>a+.002)done.push(feat('LineString',geo(a,f),pr));if(b>f+.002)todo.push(feat('LineString',geo(f,b),pr))});
+   for(const v of mine){const c=at(P,q(v.f)),n=v.port?(used[v.port]=(used[v.port]??0)+1):0;
+    shipF.push(feat('Point',toG(c.p),{...pr,go:!v.port,rot:90-Math.atan2(Math.sin(c.ang),Math.cos(c.ang))*180/Math.PI,slot:[(n-1)*15,19],label:v.name+(v.moving?'\n'+Math.round(v.kn)+' knots':'\nstopped'),name:v.name,port:v.port||''}))}
+  }
+  const al=lineAlert(l);if(al)badge.push(feat('Point',toG(at(l.P,l.sf[1]*.68).p),{l:l.id,on,t:'warn',kind:al.kind,tip:(al.kind==='cancel'?'Sailings cancelled ':al.kind==='wind'?'Wind risk ':'Cancellation risk ')+relDay(al.i,al.day)}));
+ }
+ const set=(k,f)=>map.getSource(k).setData(fc(f));
+ set('base',base);set('todo',todo);set('done',done);set('ships',shipF);set('badges',badge);
+ set('terms',Object.keys(POS).map(c=>feat('Point',POS[c],{c,name:T[c][1],rank:MAJOR.includes(c)?0:1,on:L.some(l=>l.stops.includes(c)&&inSel(l))})));
+}
+const PICK=['ship','dock','warn','dots','names','hit'];
+function under(p,r=6){const b=[[p.x-r,p.y-r],[p.x+r,p.y+r]];const f=map.queryRenderedFeatures(b,{layers:PICK}).filter(f=>f.properties.on);return PICK.map(id=>f.find(x=>x.layer.id===id)).find(Boolean)}
+const STYLE='https://tiles.openfreemap.org/styles/positron';
+async function startMap(){
+ if(!window.maplibregl){$('mapmsg').hidden=false;return}
+ let style;try{style=await fetch(STYLE).then(r=>{if(!r.ok)throw 0;return r.json()})}
+ catch(e){style={version:8,glyphs:'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf',sources:{},layers:[{id:'background',type:'background',paint:{'background-color':'#a5dbee'}}]}}
+ const paint={background:['background-color','#f5f4f0'],water:['fill-color','#a5dbee'],park:['fill-color','#cfeccf'],landcover_wood:['fill-color','#dcefd9'],landuse_residential:['fill-color','#ebeae6'],waterway:['line-color','#a5dbee']};
+ for(const y of style.layers)if(style.sources&&paint[y.id]&&Object.keys(style.sources).length){y.paint={...y.paint,[paint[y.id][0]]:paint[y.id][1]};if(y.id==='landcover_wood')y.paint['fill-opacity']=.7}
+ try{map=new maplibregl.Map({container:'map',style,bounds:HOME,fitBoundsOptions:{padding:12},minZoom:4,maxZoom:15,dragRotate:false,pitchWithRotate:false,touchPitch:false,attributionControl:{compact:false}})}
+ catch(e){$('mapmsg').hidden=false;return}
+ map.touchZoomRotate.disableRotation();map.keyboard.disableRotation();
+ map.addControl(new maplibregl.NavigationControl({showCompass:false}),'bottom-right');
+ const tip=new maplibregl.Popup({closeButton:false,closeOnClick:false,offset:12,className:'tip'});
+ map.on('load',()=>{icons();layers();ready=true;draw();if(sel)go(false)});
+ map.on('click',e=>{const f=under(e.point);if(!f){if(sel)select(null);return}const p=f.properties;
+  if(p.c)select({term:p.c});else select({line:L.find(l=>l.id===p.l)},p.d&&dir!=='all'?p.d:null)});
+ map.on('mousemove',e=>{if(!ready)return;const f=under(e.point,4);map.getCanvas().style.cursor=f?'pointer':'';if(!f){tip.remove();return}
+  const p=f.properties,l=L.find(l=>l.id===p.l);tip.setLngLat(e.lngLat).setText(p.c?T[p.c][0]:p.tip?p.tip:p.name?p.name+(p.port?', in port at '+T[p.port][1]:''):title(l,p.d)).addTo(map)});
+ map.getCanvas().addEventListener('mouseleave',()=>tip.remove());
+}
+$('south').onclick=()=>{if(sel)select(null);go(true,HOME)};$('coast').onclick=()=>{if(sel)select(null);go(true,COAST)};
+
+function select(s,d){sel=s;if(d)dir=d;if(!s)dir='all';
+ $('q').value=!s?'':s.term?T[s.term][0]:title(s.line,dir==='in'?'in':'out');$('clear').hidden=!s;
+ closeList();setSeg();draw();go();panel();document.querySelector('aside').scrollTop=0}
+function setSeg(){for(const b of $('seg').children)b.setAttribute('aria-pressed',b.dataset.d===dir)}
+$('seg').onclick=e=>{const d=e.target.dataset.d;if(!d)return;dir=d;setSeg();if(sel&&sel.line)$('q').value=title(sel.line,dir==='in'?'in':'out');draw();panel()};
+
+/* ---------- Panel ---------- */
+const PILL={cancel:'Cancelled',risk:'At risk',wind:'Wind risk',info:'Notice'};
+function vesselRow(v){const where=v.port?`In port at ${T[v.port][1]}`:v.moving?`${Math.round((v.d==='out'?v.f:1-v.f)*100)}% of the way`:'Stopped on route';
+ const tag=`<span class="tag ${v.d}">${v.port?'Next: ':''}${v.d==='out'?'Outbound':'Inbound'}</span>`;
+ return`<button class="row" data-l="${v.l.id}"><b>${esc(v.name)}</b> ${tag}<br>${esc(where)}${v.moving?`, ${v.kn} knots ${esc(v.head)}`:''}<span class="note"> · reported ${esc(v.upd||'time unknown')}</span></button>`}
+function noticeBox(n,l){const w=window4();const ds=n.days.map(d=>w.indexOf(d)).map(i=>relDay(i,w[i]));const when=n.days.length===4?'Next 4 days':ds.length?ds.join(', '):n.later?'From '+dayName(n.later,{month:'short',day:'numeric'}):n.ended?'ended '+dayName(n.ended,{month:'short',day:'numeric'}):'no date given';
+ const rel=l?n.times.filter(t=>l.stops.includes(t.c)):n.times;const by={};rel.forEach(t=>(by[t.c]??=[]).push(t.t));
+ const list=n.kind==='info'?'':Object.entries(by).map(([c,t])=>`<br><span class="note">From ${esc(T[c][1])}: ${esc(t.join(', '))}</span>`).join('');
+ return`<details><summary><span class="pill ${n.ended?'info':n.kind}">${n.ended?'Past':n.over?'Earlier today':PILL[n.kind]}</span>${esc(n.head)}<span class="note"> · ${esc(when)}</span>${list}</summary><p>${esc(n.body)}</p><a href="${esc(n.url)}" target="_blank" rel="noopener">Read it at bcferries.com</a></details>`}
+function oddsNote(){if(oddsErr&&!odds)return'<p class="note">The cancellation forecast could not be loaded.</p>';if(!odds)return'';const a=oddsAge();
+ return`<p class="note">${a>ODDS_MAX_H?`<b>Out of date:</b> last ${feedName()} run was ${Math.round(a)} hours ago (${esc(dayName(ymd(new Date(odds.at))))}, ${timeOf(odds.at)}). `:`${odds.model==='backup'?'Backup forecast':'Ferry Watch forecast'} from ${timeOf(odds.at)}${odds.model==='backup'?', used because Ferry Watch has no recent run':''}`.replace(/\.$/,'')+'. '}The percentage is our estimate of how likely BC Ferries is to cancel sailings because of wind, taken from the riskiest part of the day. <b>For example, 30% means about 3 in 10 days like this would have cancellations.</b><br>Low: under 10%. Possible: 10 to 19%. Elevated: 20 to 34%. High: 35% or more.${(odds.filled||[]).length?` ${[...new Set(odds.filled)].map(d=>esc(dayName(d))).join(', ')} comes from ${ownModel==='mac'?'an earlier run on this Mac':'the backup forecast'}.`:''}</p>`}
+function linePanel(l){
+ const o=outlook(l),stale=oddsAge()>ODDS_MAX_H;let h=`<h2>${esc(title(l,dir==='in'?'in':'out'))}</h2>`;
+ h+=`<h3>Next 3 days</h3><div class="days">${o.map((d,i)=>{const big=d.kind==='cancel'?'<span class="pill cancel" style="margin:0">Cancelled</span>':d.p!=null?d.p+'%':d.kind==='risk'?'<span class="pill risk" style="margin:0">At risk</span>':d.kind==='wind'?'<span class="pill wind" style="margin:0">Wind risk</span>':'–';
+  return`<div class="day ${d.kind}">${i?esc(dayName(d.day)):'Today'}<strong class="${stale&&d.p!=null&&d.kind!=='cancel'?'old':''}">${big}</strong>${d.kind==='cancel'?'see notice':d.p!=null?chance(d.p)+' chance of cancellation':d.kind==='wind'?'cancellations possible':d.ns.length?'see notice':'no alert'}</div>`}).join('')}</div>`;
+ if(l.odds){h+='<h3>Chance of cancellation from wind</h3>'+oddsNote();const w=window4(),r=(odds&&odds.risk||[]).filter(r=>r.route===l.odds&&w.includes(r.date)&&new Date(r.end)>new Date());
+  h+=r.sort((a,b)=>(a.date+a.end).localeCompare(b.date+b.end)).map(r=>`<div class="row"><span class="pill odds">${+r.p}% ${chance(+r.p)}</span>${esc(dayName(r.date))}: ${esc((r.times||[]).join(', '))}${/ to /.test((r.times||[])[0])?'':' sailings'}</div>`).join('')}
+ else if(hasFlags(l)){h+=window4().map(d=>{const f=windFlags(l,d);return f.length?`<div class="row"><span class="pill wind">Wind risk</span>${esc(dayName(d))}: ${esc(spans(f).map(x=>`${hour(x.from)} to ${hour(x.to)}`).join(', '))}</div>`:''}).join('')
+  +`<p class="note">${flagAge()>ODDS_MAX_H?`<b>Out of date:</b> last run was ${Math.round(flagAge())} hours ago. `:''}<b>Wind risk is a heads-up, not a prediction that sailings will be cancelled.</b> The forecast is for the kind of wind that has led to cancellations here before. There are too few on record to give a reliable percentage.</p>`}
+ else h+='<p class="note">There are no '+(l.flag?'wind-risk flags for this route yet':'wind estimates for this route')+', so alerts here come only from BC Ferries notices.</p>';
+ const ns=notices.filter(n=>n.lines.includes(l)),rank=n=>(n.ended?9:n.over?3:n.days.length?0:5)+{cancel:0,risk:1,info:2}[n.kind];
+ h+=`<h3>Advisories</h3>`+(apiErr&&!notices.length?'<p class="note">Notices could not be loaded.</p>':ns.sort((a,b)=>rank(a)-rank(b)).map(n=>noticeBox(n,l)).join('')||'<p class="note">None for this route.</p>');
+ const vs=ships.filter(v=>v.l===l&&(dir==='all'||v.d===dir));h+=`<h3>Ferries</h3>`+(vs.map(vesselRow).join('')||'<p class="note">No position reported right now.</p>');
+ for(const d of visDirs()){
+  const cs=codes(l,d).filter(c=>sail[c]&&sail[c].list.length);let rows=cs.flatMap(c=>sail[c].list.map(s=>({s,c,date:sail[c].date})));
+  const today=ymd(new Date()),n=nowMins();
+  const day=rows[0]&&rows[0].date;
+  let next=rows.filter(r=>r.date>today||(r.date===today&&(mins(r.s.scheduledTime||r.s.time)>=n||r.s.status==='departed'&&mins(r.s.scheduledTime||r.s.time)>n-150)));
+  next.sort((a,b)=>mins(a.s.scheduledTime||a.s.time)-mins(b.s.scheduledTime||b.s.time));
+  h+=`<h3><span class="tag ${d}">${d==='out'?'Outbound':'Inbound'}</span> Sailings${day&&day!==today?' for '+esc(dayName(day)):' today'}</h3>`;
+  h+=next.length?`<table>${next.slice(0,8).map(({s,c})=>{const x=s.status==='cancelled',t=esc(s.scheduledTime||s.time);return`<tr><td>${x?`<s>${t}</s>`:t}</td><td>${x?'<span class="pill cancel">Cancelled</span>':s.status==='departed'?'Departed '+esc(s.actualDepartureTime||''):esc(s.status||'')}${cs.length>1?` <span class="note">${esc(short(c.slice(0,3))||'')}${T[c.slice(3)]?' to '+esc(short(c.slice(3))):''}</span>`:''}${s.vesselName?`<br><span class="note">${esc(s.vesselName)}</span>`:''}${s.statusText||s.vesselStatus?`<br><span class="note">${esc(s.statusText||s.vesselStatus)}</span>`:''}</td></tr>`}).join('')}</table>`:`<p class="note">${rows.length?(day&&day<today?'Today’s list isn’t published yet.':'No more sailings today.'):'No sailings listed.'}</p>`;
+ }
+ return h;
+}
+function panel(){
+ const w=window4(),al=L.map(l=>({l,a:lineAlert(l)})).filter(x=>x.a).sort((a,b)=>'cancel risk wind'.indexOf(a.a.kind)-'cancel risk wind'.indexOf(b.a.kind)||a.a.i-b.a.i);
+ $('bar').hidden=!al.length;$('bartext').innerHTML=`<b>Travel advisory:</b> ${al.length} route${al.length===1?'':'s'} with cancellations, cancellation risk or wind risk through ${esc(dayName(w[3],{weekday:'long',month:'short',day:'numeric'}))}.`;
+ $('stamp').textContent=posAt?`Positions checked ${timeOf(posAt)}${posErr?` (${posErr} area${posErr>1?'s':''} not responding)`:''}${apiErr?' · sailings and notices unavailable':''}`:posErr?'Live positions unavailable. Retrying every minute.':'Loading live positions…';
+ const keep=[...document.querySelectorAll('#panel details')].map(d=>d.open&&d.querySelector('summary').textContent).filter(Boolean);
+ let h='';
+ if(sel&&sel.line)h=linePanel(sel.line)+'<button id="back">Show all routes</button>';
+ else if(sel){const ls=L.filter(l=>l.stops.includes(sel.term));h=`<h2>${esc(T[sel.term][0])}</h2><p class="note">Choose a route.</p>`+ls.flatMap(l=>visDirs().map(d=>`<button class="row" data-l="${l.id}" data-d="${d}"><span class="tag ${d}">${d==='out'?'Outbound':'Inbound'}</span> <b>${esc(title(l,d))}</b>${lineAlert(l)?` <span class="pill ${lineAlert(l).kind}">${PILL[lineAlert(l).kind]}</span>`:''}</button>`)).join('')+'<button id="back">Show all routes</button>'}
+ else{
+  h=`<h2 id="alerts">Route alerts, next 3 days</h2>`;
+  h+=al.map(({l,a})=>`<button class="row" data-l="${l.id}"><span class="pill ${a.kind}">${PILL[a.kind]}</span><b>${esc(title(l))}</b><br>${outlook(l).map((d,i)=>d.kind?`${relDay(i,d.day).replace(/^./,c=>c.toUpperCase())}: ${d.kind==='cancel'?'sailings cancelled':d.ns.some(n=>n.kind==='risk')?'BC Ferries says sailings are at risk':d.kind==='wind'?'wind risk, cancellations possible':`${d.p}% chance of cancellation (${chance(d.p)}, our estimate)`}`:'').filter(Boolean).map(esc).join('<br>')}</button>`).join('')
+   ||`<p class="note">${apiErr?'Notices could not be loaded.':apiAt?'No cancellations or cancellation risk posted.':'Loading…'}</p>`;
+  h+=oddsNote();
+  const mv=ships.filter(v=>v.moving&&(dir==='all'||v.d===dir));
+  h+=`<h2>Under way now</h2>`+(mv.map(vesselRow).join('')||`<p class="note">${posAt?'No ferries are moving right now.':posErr?'Positions unavailable.':'Loading…'}</p>`);
+  h+=`<p class="note" style="margin-top:18px">Outbound leaves the first port named (Metro Vancouver on the main routes); inbound returns to it. Each ferry is snapped to its usual track; the dashed part is the usual track, not a plotted course. Positions: BC Ferries tracking pages. Sailings and notices: bcferriesapi.ca, an unofficial copy of bcferries.com.</p>`;
+ }
+ $('panel').innerHTML=h;
+ for(const d of document.querySelectorAll('#panel details'))if(keep.includes(d.querySelector('summary').textContent))d.open=true;
+}
+$('panel').addEventListener('click',e=>{if(e.target.id==='back'){select(null);return}const b=e.target.closest('button[data-l]');if(b){select({line:L.find(l=>l.id===b.dataset.l)},b.dataset.d)}});
+$('barview').onclick=()=>{select(null);$('alerts')?.scrollIntoView({block:'nearest'})};
+
+/* ---------- Search ---------- */
+let opts=[],cur=-1;
+function openList(){
+ const q=$('q').value.trim().toLowerCase().split(/[\s()]+/).filter(Boolean);
+ const hit=Object.keys(T).filter(c=>L.some(l=>l.stops.includes(c))&&q.every(w=>words(c).split(/[\s()]+/).some(x=>x.startsWith(w))));
+ opts=[];for(const c of hit){opts.push({c});
+  for(const l of L)if(l.stops.includes(c))for(const d of(c===l.a?['out','in']:['in','out']))opts.push({c,l,d})}
+ cur=-1;
+ $('list').innerHTML=opts.map((o,i)=>o.l?`<li class="r" role="option" id="o${i}" data-i="${i}"><span>${o.l.a===o.c===(o.d==='out')?'To':'From'} ${esc(o.c===o.l.a?(o.l.name||T[o.l.b][0]):o.l.stops.length>2&&o.c!==o.l.b?T[o.l.a][0]+' ('+o.l.name+' line)':T[o.l.a][0])}</span><span class="tag ${o.d}">${o.d==='out'?'Outbound':'Inbound'}</span></li>`:`<li class="t" role="option" id="o${i}" data-i="${i}">${esc(T[o.c][0])}</li>`).join('')||'<li class="none">No terminal matches</li>';
+ $('list').hidden=false;$('q').setAttribute('aria-expanded','true');
+}
+function closeList(){$('list').hidden=true;$('q').setAttribute('aria-expanded','false');$('q').removeAttribute('aria-activedescendant')}
+function pick(i){const o=opts[i];if(!o)return;if(o.l)select({line:o.l},o.d);else{dir='all';select({term:o.c})}$('q').blur()}
+$('q').addEventListener('input',()=>{$('clear').hidden=!$('q').value;openList()});
+$('q').addEventListener('focus',()=>{$('q').select();if(!sel)openList()});
+$('q').addEventListener('keydown',e=>{
+ if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();if($('list').hidden)openList();cur=Math.max(0,Math.min(opts.length-1,cur+(e.key==='ArrowDown'?1:-1)));[...$('list').children].forEach((x,i)=>x.classList.toggle('on',i===cur));$('o'+cur)?.scrollIntoView({block:'nearest'});$('q').setAttribute('aria-activedescendant','o'+cur)}
+ else if(e.key==='Enter'){e.preventDefault();pick(cur<0?0:cur)}});
+$('list').addEventListener('mousedown',e=>{e.preventDefault();const li=e.target.closest('[data-i]');if(li)pick(+li.dataset.i)});
+$('clear').onclick=()=>{select(null);$('q').focus()};
+document.addEventListener('mousedown',e=>{if(!e.target.closest('.combo'))closeList()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(!$('list').hidden)closeList();else if(sel)select(null)}});
+
+/* ---------- Go ---------- */
+startMap();panel();loadShips();loadApi();loadOdds();
+setInterval(()=>{if(!document.hidden)loadShips()},60e3);
+setInterval(()=>{if(!document.hidden)loadApi()},5*60e3);
+setInterval(()=>{if(!document.hidden)loadOdds()},15*60e3);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&posAt&&Date.now()-posAt>60e3){loadShips();loadApi();loadOdds()}});
+window.ferryMap={L,place,readNotice,window4,select,get ships(){return ships},set ships(v){ships=v;draw();panel()},get notices(){return notices},get sel(){return sel},get map(){return map}};
+}
+</script>
+</body>
+</html>
