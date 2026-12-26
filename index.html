@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-KfGhfRm85EyQyVRn4IlzCGTorS0qKE7FqNHY8d+dHWM=' https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/; style-src 'unsafe-inline' https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/ https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://tiles.openfreemap.org; connect-src https://ccimg.bcferries.com https://www.bcferriesapi.ca https://tiles.openfreemap.org; worker-src blob:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-wNhfpuMR6ukHmo7rlHJYAkmv2HIKrlSZbye978VLDVM=' https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/; style-src 'unsafe-inline' https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/ https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://tiles.openfreemap.org; connect-src https://ccimg.bcferries.com https://www.bcferriesapi.ca https://tiles.openfreemap.org; worker-src blob:; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex"><title>Unofficial ferry tracker</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;600;700;800&display=swap">
@@ -392,7 +392,7 @@ function layers(){
  const on=(a,b=.12)=>['case',['get','on'],a,b],col=['match',['get','d'],'out',COL.out,COL.in],off=['interpolate',['linear'],['zoom'],6,1.9,9,3.4,12,5],w=k=>['interpolate',['linear'],['zoom'],6,2.4*k,9,4.6*k,12,6.5*k];
  const line=(id,source,paint,layout={})=>map.addLayer({id,type:'line',source,layout:{'line-join':'round',...layout},paint:{'line-offset':off,...paint}});
  line('casing','base',{'line-color':'#fff','line-width':w(1.45),'line-opacity':on(.9,0)});
- line('base','base',{'line-color':['match',['get','d'],'out','#7f9ab8','#7cc6e6'],'line-width':w(1),'line-opacity':on(1)});
+ line('base','base',{'line-color':['match',['get','d'],'out','#7f9ab8','#7cc6e6'],'line-width':w(1),'line-opacity':on(1,.4)});
  line('todo-bg','todo',{'line-color':'#fff','line-width':w(1.45),'line-opacity':on(1,0)});
  line('todo','todo',{'line-color':col,'line-width':w(1),'line-dasharray':[1.5,1],'line-opacity':on(1)});
  line('done','done',{'line-color':col,'line-width':w(1),'line-opacity':on(1)},{'line-cap':'round'});
@@ -426,7 +426,14 @@ function draw(){
  set('terms',Object.keys(POS).map(c=>feat('Point',POS[c],{c,name:T[c][1],rank:MAJOR.includes(c)?0:1,on:L.some(l=>l.stops.includes(c)&&inSel(l))})));
 }
 const PICK=['ship','dock','warn','dots','names','hit'];
-function under(p,r=6){const b=[[p.x-r,p.y-r],[p.x+r,p.y+r]];const f=map.queryRenderedFeatures(b,{layers:PICK}).filter(f=>f.properties.on);return PICK.map(id=>f.find(x=>x.layer.id===id)).find(Boolean)}
+// what is under the pointer: the selected route's markers, then faded ferries and terminals, then the nearest line, faded or not
+const FADED=['ship','dots'];             // other markers are invisible while their route is faded
+function under(p,r=6){
+ const f=map.queryRenderedFeatures([[p.x-r,p.y-r],[p.x+r,p.y+r]],{layers:PICK}),mark=f.filter(x=>x.layer.id!=='hit'&&(x.properties.on||FADED.includes(x.layer.id)));
+ const m=[true,false].flatMap(on=>PICK.map(id=>mark.find(x=>x.layer.id===id&&!!x.properties.on===on))).find(Boolean);if(m)return m;
+ const ll=map.unproject(p),q=toP([ll.lng,ll.lat]),far=x=>project(L.find(l=>l.id===x.properties.l).P,q).d;
+ return f.filter(x=>x.layer.id==='hit').map(x=>({x,d:far(x)})).sort((a,b)=>Math.abs(a.d-b.d)>1e-9?a.d-b.d:b.x.properties.on-a.x.properties.on).map(o=>o.x)[0];
+}
 const STYLE='https://tiles.openfreemap.org/styles/positron';
 async function startMap(){
  if(!window.maplibregl){$('mapmsg').hidden=false;return}
@@ -441,7 +448,8 @@ async function startMap(){
  const tip=new maplibregl.Popup({closeButton:false,closeOnClick:false,offset:12,className:'tip'});
  map.on('load',()=>{icons();layers();ready=true;draw();if(sel)go(false)});
  map.on('click',e=>{const f=under(e.point);if(!f){if(sel)select(null);return}const p=f.properties;
-  if(p.c)select({term:p.c});else select({line:L.find(l=>l.id===p.l)},p.d&&dir!=='all'?p.d:null)});
+  const only=sel&&p.c&&!p.on?L.filter(l=>l.stops.includes(p.c)):[];   // a faded terminal with one route means that route
+  if(only.length===1)select({line:only[0]});else if(p.c)select({term:p.c});else select({line:L.find(l=>l.id===p.l)},p.d&&dir!=='all'?p.d:null)});
  map.on('mousemove',e=>{if(!ready)return;const f=under(e.point,4);map.getCanvas().style.cursor=f?'pointer':'';if(!f){tip.remove();return}
   const p=f.properties,l=L.find(l=>l.id===p.l);tip.setLngLat(e.lngLat).setText(p.c?T[p.c][0]:p.tip?p.tip:p.name?p.name+(p.port?', in port at '+T[p.port][1]:''):title(l,p.d)).addTo(map)});
  map.getCanvas().addEventListener('mouseleave',()=>tip.remove());
