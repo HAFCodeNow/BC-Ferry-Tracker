@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-UP4PBiWEiKmKYmfPzf0sGk1sqZeNEi7Z6CS23a+EBLA=' https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/; style-src 'unsafe-inline' https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/ https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://tiles.openfreemap.org; connect-src https://ccimg.bcferries.com https://www.bcferriesapi.ca https://tiles.openfreemap.org; worker-src blob:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-dZFpL3UaUDOJXxocBJXCmVnL+7GmSIdIycJEpa2EDRg=' https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/; style-src 'unsafe-inline' https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/ https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://tiles.openfreemap.org; connect-src https://ccimg.bcferries.com https://www.bcferriesapi.ca https://tiles.openfreemap.org; worker-src blob:; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex"><title>Unofficial ferry tracker</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;600;700;800&display=swap">
@@ -20,9 +20,9 @@ button{cursor:pointer}
 a{color:var(--blue)}
 .unofficial{background:var(--teal);color:#fff;padding:7px 20px;font-size:14px}
 .unofficial a{color:#fff}
-header{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 16px;padding:12px 20px;border-bottom:1px solid var(--line)}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:2px 16px;padding:12px 20px;border-bottom:1px solid var(--line)}
 h1{margin:0;font-size:24px;font-weight:800;color:var(--navy)}
-header p{margin:0;color:var(--grey);font-size:13px;margin-left:auto}
+header p{margin:0;color:var(--grey);font-size:13px;line-height:1.45;margin-left:auto}header p b{color:var(--navy)}header p .late{color:var(--red);font-weight:700}
 .advisory{display:flex;align-items:center;gap:10px;background:var(--yellow);padding:9px 20px;font-size:14px}
 .advisory svg{flex:none}
 .advisory button{margin-left:auto;background:none;border:0;text-decoration:underline;padding:4px;white-space:nowrap}
@@ -86,7 +86,7 @@ s{color:var(--red)}
 </head>
 <body>
 <div class="unofficial"><b>Unofficial map.</b> Not made by, affiliated with or endorsed by BC Ferries. Confirm your sailing at <a href="https://www.bcferries.com/current-conditions" target="_blank" rel="noopener">bcferries.com</a>.</div>
-<header><h1>Unofficial ferry tracker</h1><p id="stamp" role="status">Loading live positions…</p></header>
+<header><h1>Unofficial ferry tracker</h1><p id="stamp" role="status">Loading…</p></header>
 <div class="advisory" id="bar" hidden><svg width="22" height="20" viewBox="0 0 22 20" aria-hidden="true"><path d="M11 0 22 20H0z" fill="#111"/><path d="M10 7h2v6h-2zm0 8h2v2h-2z" fill="#f9ea4f"/></svg><span id="bartext"></span><button id="barview">View</button></div>
 <main>
 <aside>
@@ -228,7 +228,7 @@ const pxOf=(n,x,y)=>{const[z,ax,ay,t]=FRAME[n],s=360/(256*2**z),o=toP(POS[t]);re
 const HEAD={N:[0,1],NE:[.7,.7],E:[1,0],SE:[.7,-.7],S:[0,-1],SW:[-.7,-.7],W:[-1,0],NW:[-.7,.7]};
 
 /* ---------- State ---------- */
-let ships=[],sail={},notices=[],odds=null,watch=null,ownModel='',posAt=null,posErr=0,apiAt=null,apiErr=false,oddsErr=false;
+let ships=[],sail={},notices=[],odds=null,watch=null,ownModel='',posAt=null,posErr=0,apiAt=null,apiErr=false,oddsErr=false,oddsLoaded=false;
 let sel=null,dir='all';            // sel: {line} or {term}
 
 /* ---------- Live positions ---------- */
@@ -315,14 +315,14 @@ async function loadApi(){
    for(const x of[...(r.notices||[]),...(cc&&cc.notices||[])]){(raw[x.id]??={x,codes:new Set}).codes.add(r.routeCode);if(!raw[x.id].x.title&&x.title)raw[x.id].x=x}
   }
   notices=Object.values(raw).map(o=>readNotice(o.x,o.codes,win));
-  apiAt=n.meta&&n.meta.generatedAt||new Date();apiErr=false;
+  apiAt=((c.meta||{}).sources||{}).currentConditions?.lastSuccessfulAt||(c.meta||{}).generatedAt||new Date();apiErr=false;   // when BC Ferries' own pages were last read
  }catch(e){apiErr=true}
  draw();panel();
 }
 async function loadOdds(){
  if(ODDS)try{watch=await fetch(ODDS+'?t='+Date.now()).then(r=>{if(!r.ok)throw 0;return r.json()});oddsErr=false}catch(e){oddsErr=true}
  await new Promise(ok=>{const t=document.createElement('script');t.src=OWN+'?t='+Date.now();t.onload=t.onerror=()=>{t.remove();ok()};document.head.append(t)});
- ownModel=(window.FERRY_FORECAST||{}).model;odds=pickFeed(watch,window.FERRY_FORECAST);
+ ownModel=(window.FERRY_FORECAST||{}).model;odds=pickFeed(watch,window.FERRY_FORECAST);oddsLoaded=true;
  draw();panel();
 }
 
@@ -389,7 +389,7 @@ function icons(){
 }
 function layers(){
  for(const s of['base','todo','done','ships','terms','badges'])map.addSource(s,{type:'geojson',data:fc([])});
- const on=(a,b=.12)=>['case',['get','on'],a,b],col=['match',['get','d'],'out',COL.out,COL.in],off=['interpolate',['linear'],['zoom'],6,1.9,9,3.4,12,5],w=k=>['interpolate',['linear'],['zoom'],6,2.4*k,9,4.6*k,12,6.5*k];
+ const on=(a,b=.12)=>['case',['get','on'],a,b],col=['match',['get','d'],'out',COL.out,COL.in],off=['interpolate',['linear'],['zoom'],6,1.67,9,2.99,12,4.4],w=k=>['interpolate',['linear'],['zoom'],6,2.11*k,9,4.05*k,12,5.72*k];
  const line=(id,source,paint,layout={})=>map.addLayer({id,type:'line',source,layout:{'line-join':'round',...layout},paint:{'line-offset':off,...paint}});
  line('casing','base',{'line-color':'#fff','line-width':w(1.45),'line-opacity':on(.9,0)});
  line('base','base',{'line-color':'#8b9299','line-width':w(1),'line-opacity':on(1,.4)});
@@ -397,12 +397,12 @@ function layers(){
  line('todo','todo',{'line-color':col,'line-width':w(1),'line-dasharray':[1.5,1],'line-opacity':on(1)});
  line('done','done',{'line-color':col,'line-width':w(1),'line-opacity':on(1)},{'line-cap':'round'});
  line('hit','base',{'line-color':'#000','line-opacity':0,'line-width':16});
- map.addLayer({id:'chev',type:'symbol',source:'done',filter:['get','on'],minzoom:8.5,layout:{'symbol-placement':'line','symbol-spacing':70,'icon-image':['concat','chev-',['get','d']],'icon-offset':[0,4.4],'icon-allow-overlap':true,'icon-ignore-placement':true,'icon-rotation-alignment':'map'}});
+ map.addLayer({id:'chev',type:'symbol',source:'done',filter:['get','on'],minzoom:8.5,layout:{'symbol-placement':'line','symbol-spacing':70,'icon-image':['concat','chev-',['get','d']],'icon-offset':[0,3.9],'icon-allow-overlap':true,'icon-ignore-placement':true,'icon-rotation-alignment':'map'}});
  map.addLayer({id:'dots',type:'circle',source:'terms',paint:{'circle-radius':['interpolate',['linear'],['zoom'],6,2.6,9,5,12,8],'circle-color':'#fff','circle-stroke-color':'#1b2a38','circle-stroke-width':['interpolate',['linear'],['zoom'],6,1.3,9,2.2,12,3],'circle-opacity':on(1),'circle-stroke-opacity':on(1)}});
  map.addLayer({id:'names',type:'symbol',source:'terms',filter:['get','on'],layout:{'text-field':['get','name'],'text-font':['Noto Sans Bold'],'text-size':['interpolate',['linear'],['zoom'],6,11,9,13,12,16],'text-variable-anchor':['left','right','top','bottom'],'text-radial-offset':.85,'text-justify':'auto','symbol-sort-key':['get','rank'],'text-max-width':9},paint:{'text-color':'#003366','text-halo-color':'#fff','text-halo-width':2}});
- map.addLayer({id:'dock',type:'symbol',source:'ships',minzoom:7.6,filter:['!',['get','go']],layout:{'icon-image':['concat','dock-',['get','d']],'icon-offset':['get','slot'],'icon-allow-overlap':true},paint:{'icon-opacity':on(1,0)}});
- map.addLayer({id:'warn',type:'symbol',source:'badges',filter:['==',['get','t'],'warn'],layout:{'icon-image':['concat','warn-',['get','kind']],'icon-allow-overlap':true,'icon-size':['interpolate',['linear'],['zoom'],6,.75,9,1]},paint:{'icon-opacity':on(1,0)}});
- map.addLayer({id:'ship',type:'symbol',source:'ships',filter:['get','go'],layout:{'icon-image':['concat','ship-',['get','d']],'icon-rotate':['get','rot'],'icon-rotation-alignment':'map','icon-offset':[4,0],'icon-allow-overlap':true,'icon-size':['interpolate',['linear'],['zoom'],6,.62,9,.9,12,1.15],'text-field':['step',['zoom'],'',8.4,['get','label']],'text-font':['Noto Sans Bold'],'text-size':13,'text-variable-anchor':['top','bottom','left','right'],'text-radial-offset':1.4,'text-optional':true},paint:{'icon-opacity':on(1,.12),'text-opacity':on(1,0),'text-color':'#111','text-halo-color':'#fff','text-halo-width':2}});
+ map.addLayer({id:'dock',type:'symbol',source:'ships',minzoom:7.6,filter:['all',['get','on'],['!',['get','go']]],layout:{'icon-image':['concat','dock-',['get','d']],'icon-offset':['get','slot'],'icon-allow-overlap':true},paint:{'icon-opacity':on(1,0)}});
+ map.addLayer({id:'warn',type:'symbol',source:'badges',filter:['all',['get','on'],['==',['get','t'],'warn']],layout:{'icon-image':['concat','warn-',['get','kind']],'icon-allow-overlap':true,'icon-size':['interpolate',['linear'],['zoom'],6,.75,9,1]},paint:{'icon-opacity':on(1,0)}});
+ map.addLayer({id:'ship',type:'symbol',source:'ships',filter:['get','go'],layout:{'icon-image':['concat','ship-',['get','d']],'icon-rotate':['get','rot'],'icon-rotation-alignment':'map','icon-offset':[3.5,0],'icon-allow-overlap':true,'icon-size':['interpolate',['linear'],['zoom'],6,.62,9,.9,12,1.15],'text-field':['step',['zoom'],'',8.4,['get','label']],'text-font':['Noto Sans Bold'],'text-size':13,'text-variable-anchor':['top','bottom','left','right'],'text-radial-offset':1.4,'text-optional':true},paint:{'icon-opacity':on(1,.12),'text-opacity':on(1,0),'text-color':'#111','text-halo-color':'#fff','text-halo-width':2}});
 }
 const MAJOR='TSA HSB SWB NAN DUK PWR CMX PPR PPH CAM MCN BEC PSK LNG'.split(' ');
 function draw(){
@@ -417,7 +417,7 @@ function draw(){
    mv.forEach((v,i)=>{const f=q(v.f),a=i?(q(mv[i-1].f)+f)/2:0,b=i<mv.length-1?(f+q(mv[i+1].f))/2:1;
     if(f>a+.002)done.push(feat('LineString',geo(a,f),pr));if(b>f+.002)todo.push(feat('LineString',geo(f,b),pr))});
    for(const v of mine){const c=at(P,q(v.f)),n=v.port?(used[v.port]=(used[v.port]??0)+1):0;
-    shipF.push(feat('Point',toG(c.p),{...pr,go:!v.port,rot:90-Math.atan2(Math.sin(c.ang),Math.cos(c.ang))*180/Math.PI,slot:[(n-1)*15,19],label:v.name+(v.moving?'\n'+Math.round(v.kn)+' knots':'\nstopped'),name:v.name,port:v.port||''}))}
+    shipF.push(feat('Point',toG(c.p),{...pr,go:!v.port,rot:90-Math.atan2(Math.sin(c.ang),Math.cos(c.ang))*180/Math.PI,slot:[(n-1)*15,19],label:!on?'':v.name+(v.moving?'\n'+Math.round(v.kn)+' knots':'\nstopped'),name:v.name,port:v.port||''}))}
   }
   const al=lineAlert(l);if(al)badge.push(feat('Point',toG(at(l.P,l.sf[1]*.68).p),{l:l.id,on,t:'warn',kind:al.kind,tip:(al.kind==='cancel'?'Sailings cancelled ':al.kind==='wind'?'Wind risk ':'Cancellation risk ')+relDay(al.i,al.day)}));
  }
@@ -496,10 +496,18 @@ function linePanel(l){
  }
  return h;
 }
+const whenOf=d=>{const y=new Date(d).toLocaleDateString('en-CA',{timeZone:TZ}),t=timeOf(d);return y===ymd(new Date())?`today, ${t}`:`${dayName(y,{weekday:'short',month:'short',day:'numeric'})}, ${t}`};
+function stamp(){                    // three sources, three ages
+ const late=t=>`<span class="late">${t}</span>`,row=(k,v)=>`<b>${k}:</b> ${v}`;
+ const h=[row('Wind forecast compiled',odds?whenOf(odds.at)+(oddsAge()>ODDS_MAX_H?' '+late('(out of date)'):''):oddsLoaded?late('not available'):'loading…'),
+  row('Cancellations and notices checked',apiAt?whenOf(apiAt)+(apiErr||hoursOld(apiAt)>.5?' '+late('(not updating)'):''):apiErr?late('not available'):'loading…'),
+  row('Ferry positions checked',posAt?whenOf(posAt)+(posErr?` (${posErr} area${posErr>1?'s':''} not responding)`:''):posErr?late('not available, retrying'):'loading…')].join('<br>');
+ if($('stamp').dataset.h!==h){$('stamp').innerHTML=h;$('stamp').dataset.h=h}
+}
 function panel(){
  const w=window4(),al=L.map(l=>({l,a:lineAlert(l)})).filter(x=>x.a).sort((a,b)=>'cancel risk wind'.indexOf(a.a.kind)-'cancel risk wind'.indexOf(b.a.kind)||a.a.i-b.a.i);
  $('bar').hidden=!al.length;$('bartext').innerHTML=`<b>Travel advisory:</b> ${al.length} route${al.length===1?'':'s'} with cancellations, cancellation risk or wind risk through ${esc(dayName(w[3],{weekday:'long',month:'short',day:'numeric'}))}.`;
- $('stamp').textContent=posAt?`Positions checked ${timeOf(posAt)}${posErr?` (${posErr} area${posErr>1?'s':''} not responding)`:''}${apiErr?' · sailings and notices unavailable':''}`:posErr?'Live positions unavailable. Retrying every minute.':'Loading live positions…';
+ stamp();
  const keep=[...document.querySelectorAll('#panel details')].map(d=>d.open&&d.querySelector('summary').textContent).filter(Boolean);
  let h='';
  if(sel&&sel.line)h=linePanel(sel.line)+'<button id="back">Show all routes</button>';
