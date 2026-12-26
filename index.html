@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-wNhfpuMR6ukHmo7rlHJYAkmv2HIKrlSZbye978VLDVM=' https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/; style-src 'unsafe-inline' https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/ https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://tiles.openfreemap.org; connect-src https://ccimg.bcferries.com https://www.bcferriesapi.ca https://tiles.openfreemap.org; worker-src blob:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-UP4PBiWEiKmKYmfPzf0sGk1sqZeNEi7Z6CS23a+EBLA=' https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/; style-src 'unsafe-inline' https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/ https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://tiles.openfreemap.org; connect-src https://ccimg.bcferries.com https://www.bcferriesapi.ca https://tiles.openfreemap.org; worker-src blob:; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex"><title>Unofficial ferry tracker</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;600;700;800&display=swap">
@@ -97,7 +97,7 @@ s{color:var(--red)}
 </aside>
 <div id="wrap"><div id="map" role="region" aria-label="Map of BC ferry routes"></div><p id="mapmsg" hidden>The map could not start in this browser. The lists beside it still work.</p>
  <div class="areas"><button id="south">South coast</button><button id="coast">Whole coast</button></div>
- <div class="legend"><div><svg><path d="M0 5H38" stroke="#003366" stroke-width="4"/></svg>Outbound, travelled</div><div><svg><path d="M0 5H38" stroke="#0091c7" stroke-width="4"/></svg>Inbound, travelled</div><div><svg><path d="M0 5H38" stroke="#003366" stroke-width="4" stroke-dasharray="6 4"/></svg>Still to sail</div><div><svg><path d="M0 5H38" stroke="#7f9ab8" stroke-width="4"/></svg>No ferry under way</div></div>
+ <div class="legend"><div><svg><path d="M0 5H38" stroke="#003366" stroke-width="4"/></svg>Outbound, travelled</div><div><svg><path d="M0 5H38" stroke="#0091c7" stroke-width="4"/></svg>Inbound, travelled</div><div><svg><path d="M0 5H38" stroke="#003366" stroke-width="4" stroke-dasharray="6 4"/></svg>Still to sail</div><div><svg><path d="M0 5H38" stroke="#8b9299" stroke-width="4"/></svg>No ferry under way</div></div>
  <div class="mark">Unofficial – not affiliated with BC Ferries</div></div>
 </main>
 <script>
@@ -392,7 +392,7 @@ function layers(){
  const on=(a,b=.12)=>['case',['get','on'],a,b],col=['match',['get','d'],'out',COL.out,COL.in],off=['interpolate',['linear'],['zoom'],6,1.9,9,3.4,12,5],w=k=>['interpolate',['linear'],['zoom'],6,2.4*k,9,4.6*k,12,6.5*k];
  const line=(id,source,paint,layout={})=>map.addLayer({id,type:'line',source,layout:{'line-join':'round',...layout},paint:{'line-offset':off,...paint}});
  line('casing','base',{'line-color':'#fff','line-width':w(1.45),'line-opacity':on(.9,0)});
- line('base','base',{'line-color':['match',['get','d'],'out','#7f9ab8','#7cc6e6'],'line-width':w(1),'line-opacity':on(1,.4)});
+ line('base','base',{'line-color':'#8b9299','line-width':w(1),'line-opacity':on(1,.4)});
  line('todo-bg','todo',{'line-color':'#fff','line-width':w(1.45),'line-opacity':on(1,0)});
  line('todo','todo',{'line-color':col,'line-width':w(1),'line-dasharray':[1.5,1],'line-opacity':on(1)});
  line('done','done',{'line-color':col,'line-width':w(1),'line-opacity':on(1)},{'line-cap':'round'});
