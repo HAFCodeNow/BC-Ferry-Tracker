@@ -1,5 +1,5 @@
 window.FERRY_FORECAST={
- "at": "2026-12-26T19:35:20Z",
+ "at": "2026-12-26T19:40:41Z",
  "model": "mac",
  "runs": {
   "hrdps": "2026-12-26T12Z",
