@@ -1,24 +1,14 @@
 window.FERRY_FORECAST={
- "at": "2026-12-27T04:45:05Z",
+ "at": "2026-12-27T12:00:03Z",
  "model": "mac",
  "runs": {
-  "hrdps": "2026-12-27T00Z",
+  "hrdps": "2026-12-27T06Z",
   "gdps": "2026-12-27T00Z",
-  "ecmwf": "2026-12-26T18Z",
-  "hrrr": "2026-12-27T00Z",
-  "gfs": "2026-12-27T00Z"
+  "ecmwf": "2026-12-27T00Z",
+  "hrrr": "2026-12-27T06Z",
+  "gfs": "2026-12-27T06Z"
  },
  "risk": [
-  {
-   "route": "Powell River",
-   "date": "2026-12-27",
-   "times": [
-    "7:10 pm",
-    "8:45 pm"
-   ],
-   "p": 23,
-   "end": "2026-12-28T04:00:00Z"
-  },
   {
    "route": "Powell River",
    "date": "2026-12-27",
@@ -26,25 +16,40 @@ window.FERRY_FORECAST={
     "3:15 pm",
     "5:15 pm"
    ],
-   "p": 22,
+   "p": 26,
    "end": "2026-12-28T00:00:00Z"
+  },
+  {
+   "route": "Powell River",
+   "date": "2026-12-27",
+   "times": [
+    "7:10 pm",
+    "8:45 pm"
+   ],
+   "p": 24,
+   "end": "2026-12-28T04:00:00Z"
   }
  ],
  "days": [
   {
    "date": "2026-12-27",
-   "Powell River": 23,
-   "Duke Point": 5
+   "Powell River": 26,
+   "Duke Point": 7
   },
   {
    "date": "2026-12-28",
-   "Powell River": 12,
+   "Powell River": 17,
    "Duke Point": 3
   },
   {
    "date": "2026-12-29",
-   "Powell River": 16,
+   "Powell River": 15,
    "Duke Point": 8
+  },
+  {
+   "date": "2026-12-30",
+   "Powell River": 7,
+   "Duke Point": 5
   }
  ],
  "flags": [
@@ -69,14 +74,14 @@ window.FERRY_FORECAST={
   {
    "route": "Denman-Hornby",
    "date": "2026-12-29",
-   "from": 9,
-   "to": 13
+   "from": 13,
+   "to": 17
   },
   {
    "route": "Denman-Hornby",
    "date": "2026-12-29",
-   "from": 13,
-   "to": 17
+   "from": 17,
+   "to": 21
   },
   {
    "route": "Quadra",
@@ -110,6 +115,18 @@ window.FERRY_FORECAST={
   },
   {
    "route": "Quadra",
+   "date": "2026-12-28",
+   "from": 9,
+   "to": 13
+  },
+  {
+   "route": "Quadra",
+   "date": "2026-12-28",
+   "from": 13,
+   "to": 17
+  },
+  {
+   "route": "Quadra",
    "date": "2026-12-29",
    "from": 9,
    "to": 13
@@ -123,6 +140,18 @@ window.FERRY_FORECAST={
   {
    "route": "Quadra",
    "date": "2026-12-29",
+   "from": 17,
+   "to": 21
+  },
+  {
+   "route": "Quadra",
+   "date": "2026-12-30",
+   "from": 13,
+   "to": 17
+  },
+  {
+   "route": "Quadra",
+   "date": "2026-12-30",
    "from": 17,
    "to": 21
   },
