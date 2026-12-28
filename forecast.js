@@ -1,29 +1,45 @@
 window.FERRY_FORECAST={
- "at": "2026-12-28T04:45:05Z",
+ "at": "2026-12-28T12:00:05Z",
  "model": "mac",
  "runs": {
-  "hrdps": "2026-12-28T00Z",
+  "hrdps": "2026-12-28T06Z",
   "gdps": "2026-12-28T00Z",
-  "ecmwf": "2026-12-27T18Z",
-  "hrrr": "2026-12-28T00Z",
-  "gfs": "2026-12-28T00Z"
+  "ecmwf": "2026-12-28T00Z",
+  "hrrr": "2026-12-28T06Z",
+  "gfs": "2026-12-28T06Z"
  },
- "risk": [],
+ "risk": [
+  {
+   "route": "Powell River",
+   "date": "2026-12-29",
+   "times": [
+    "7:10 pm",
+    "8:45 pm"
+   ],
+   "p": 24,
+   "end": "2026-12-30T04:00:00Z"
+  }
+ ],
  "days": [
   {
    "date": "2026-12-28",
-   "Powell River": 16,
-   "Duke Point": 4
+   "Powell River": 9,
+   "Duke Point": 5
   },
   {
    "date": "2026-12-29",
-   "Powell River": 14,
-   "Duke Point": 8
+   "Powell River": 24,
+   "Duke Point": 9
   },
   {
    "date": "2026-12-30",
-   "Powell River": 17,
+   "Powell River": 11,
    "Duke Point": 8
+  },
+  {
+   "date": "2026-12-31",
+   "Powell River": 1,
+   "Duke Point": 1
   }
  ],
  "flags": [
@@ -48,12 +64,6 @@ window.FERRY_FORECAST={
   {
    "route": "Quadra",
    "date": "2026-12-28",
-   "from": 9,
-   "to": 13
-  },
-  {
-   "route": "Quadra",
-   "date": "2026-12-28",
    "from": 13,
    "to": 17
   },
@@ -96,14 +106,14 @@ window.FERRY_FORECAST={
   {
    "route": "Alert Bay",
    "date": "2026-12-29",
-   "from": 13,
-   "to": 17
+   "from": 9,
+   "to": 13
   },
   {
    "route": "Alert Bay",
    "date": "2026-12-29",
-   "from": 17,
-   "to": 21
+   "from": 13,
+   "to": 17
   },
   {
    "route": "Alert Bay",
