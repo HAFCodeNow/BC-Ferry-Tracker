@@ -1,12 +1,12 @@
 window.FERRY_FORECAST={
- "at": "2026-12-29T12:00:00Z",
+ "at": "2026-12-29T18:15:00Z",
  "model": "mac",
  "runs": {
-  "hrdps": "2026-12-29T06Z",
-  "gdps": "2026-12-29T00Z",
-  "ecmwf": "2026-12-29T00Z",
-  "hrrr": "2026-12-29T06Z",
-  "gfs": "2026-12-29T06Z"
+  "hrdps": "2026-12-29T12Z",
+  "gdps": "2026-12-29T12Z",
+  "ecmwf": "2026-12-29T06Z",
+  "hrrr": "2026-12-29T12Z",
+  "gfs": "2026-12-29T12Z"
  },
  "risk": [
   {
@@ -16,34 +16,24 @@ window.FERRY_FORECAST={
     "7:10 pm",
     "8:45 pm"
    ],
-   "p": 38,
+   "p": 30,
    "end": "2026-12-30T04:00:00Z"
-  },
-  {
-   "route": "Powell River",
-   "date": "2026-12-29",
-   "times": [
-    "3:15 pm",
-    "5:15 pm"
-   ],
-   "p": 22,
-   "end": "2026-12-30T00:00:00Z"
   }
  ],
  "days": [
   {
    "date": "2026-12-29",
-   "Powell River": 38,
-   "Duke Point": 11
+   "Powell River": 30,
+   "Duke Point": 12
   },
   {
    "date": "2026-12-30",
-   "Powell River": 11,
+   "Powell River": 6,
    "Duke Point": 14
   },
   {
    "date": "2026-12-31",
-   "Powell River": 2,
+   "Powell River": 1,
    "Duke Point": 2
   },
   {
@@ -72,40 +62,46 @@ window.FERRY_FORECAST={
    "to": 21
   },
   {
-   "route": "Denman-Hornby",
+   "route": "Quadra",
+   "date": "2026-12-29",
+   "from": 9,
+   "to": 13
+  },
+  {
+   "route": "Quadra",
+   "date": "2026-12-29",
+   "from": 13,
+   "to": 17
+  },
+  {
+   "route": "Quadra",
+   "date": "2026-12-29",
+   "from": 17,
+   "to": 21
+  },
+  {
+   "route": "Quadra",
    "date": "2026-12-30",
    "from": 17,
    "to": 21
   },
   {
-   "route": "Quadra",
+   "route": "Alert Bay",
    "date": "2026-12-29",
    "from": 9,
    "to": 13
   },
   {
-   "route": "Quadra",
+   "route": "Alert Bay",
    "date": "2026-12-29",
    "from": 13,
    "to": 17
   },
   {
-   "route": "Quadra",
+   "route": "Alert Bay",
    "date": "2026-12-29",
    "from": 17,
    "to": 21
-  },
-  {
-   "route": "Alert Bay",
-   "date": "2026-12-29",
-   "from": 9,
-   "to": 13
-  },
-  {
-   "route": "Alert Bay",
-   "date": "2026-12-29",
-   "from": 13,
-   "to": 17
   }
  ],
  "flag_routes": [
