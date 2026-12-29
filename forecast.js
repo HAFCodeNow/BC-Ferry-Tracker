@@ -1,12 +1,12 @@
 window.FERRY_FORECAST={
- "at": "2026-12-29T18:15:00Z",
+ "at": "2026-12-29T23:45:00Z",
  "model": "mac",
  "runs": {
-  "hrdps": "2026-12-29T12Z",
+  "hrdps": "2026-12-29T18Z",
   "gdps": "2026-12-29T12Z",
-  "ecmwf": "2026-12-29T06Z",
-  "hrrr": "2026-12-29T12Z",
-  "gfs": "2026-12-29T12Z"
+  "ecmwf": "2026-12-29T12Z",
+  "hrrr": "2026-12-29T18Z",
+  "gfs": "2026-12-29T18Z"
  },
  "risk": [
   {
@@ -16,42 +16,36 @@ window.FERRY_FORECAST={
     "7:10 pm",
     "8:45 pm"
    ],
-   "p": 30,
+   "p": 26,
    "end": "2026-12-30T04:00:00Z"
   }
  ],
  "days": [
   {
    "date": "2026-12-29",
-   "Powell River": 30,
-   "Duke Point": 12
+   "Powell River": 26,
+   "Duke Point": 13
   },
   {
    "date": "2026-12-30",
-   "Powell River": 6,
-   "Duke Point": 14
+   "Powell River": 11,
+   "Duke Point": 8
   },
   {
    "date": "2026-12-31",
    "Powell River": 1,
-   "Duke Point": 2
+   "Duke Point": 1
   },
   {
    "date": "2027-01-01",
    "Powell River": 0,
-   "Duke Point": 1
+   "Duke Point": 0
   }
  ],
  "flags": [
   {
    "route": "Denman-Hornby",
    "date": "2026-12-29",
-   "from": 9,
-   "to": 13
-  },
-  {
-   "route": "Denman-Hornby",
-   "date": "2026-12-29",
    "from": 13,
    "to": 17
   },
@@ -62,10 +56,10 @@ window.FERRY_FORECAST={
    "to": 21
   },
   {
-   "route": "Quadra",
-   "date": "2026-12-29",
-   "from": 9,
-   "to": 13
+   "route": "Denman-Hornby",
+   "date": "2026-12-30",
+   "from": 17,
+   "to": 21
   },
   {
    "route": "Quadra",
@@ -88,20 +82,8 @@ window.FERRY_FORECAST={
   {
    "route": "Alert Bay",
    "date": "2026-12-29",
-   "from": 9,
-   "to": 13
-  },
-  {
-   "route": "Alert Bay",
-   "date": "2026-12-29",
    "from": 13,
    "to": 17
-  },
-  {
-   "route": "Alert Bay",
-   "date": "2026-12-29",
-   "from": 17,
-   "to": 21
   }
  ],
  "flag_routes": [
