@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-uATFrbf7k7br/6xqjUwuyu5nl1vfI3pEVH/O2tEnwUw=' https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/; style-src 'unsafe-inline' https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/ https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://tiles.openfreemap.org; connect-src https://ccimg.bcferries.com https://www.bcferriesapi.ca https://tiles.openfreemap.org; worker-src blob:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-KhWoQlJDDQNhweTJlo+9p+cOzhwXvKAlLsLcTS5viBY=' https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/; style-src 'unsafe-inline' https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/ https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://tiles.openfreemap.org; connect-src https://ccimg.bcferries.com https://www.bcferriesapi.ca https://tiles.openfreemap.org; worker-src blob:; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex"><title>Unofficial ferry tracker</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;600;700;800&display=swap">
@@ -284,6 +284,9 @@ function noticeDays(body,win){       // which of the next 4 days a notice covers
  const last=spans.map(s=>s[1]).sort().at(-1);
  return{days,later,ended:last&&last<win[0]?last:null};
 }
+// why, in BC Ferries' words; the "due to" phrases come first. Same rule as cause() in ferry_watch.py
+const CAUSES=[['weather',/\bwinds?\b|windstorm|weather|storm|\bgales?\b|\bseas\b/i],['mechanical issue',/mechanical|technical|engine|propulsion|steering|breakdown/i],['crew availability',/\bcrew|staff/i],['medical emergency',/medical/i],['tides',/\btid(?:e|es|al)\b/i],['maintenance',/maintenance|repair|construction|refit|berth|dredging/i]];
+const causeOf=t=>{for(const part of[...(t.match(/(?:due to|because of|as a result of|caused by|owing to)[^.\n]{0,160}/gi)||[]),t])for(const[n,re]of CAUSES)if(re.test(part))return n;return'reason not given'};
 function readNotice(x,routeCodes,win){
  const body=x.body||'',t=(x.title||'')+'\n'+body;
  // skip paragraphs about bookings and about the sailings that still run
@@ -303,7 +306,7 @@ function readNotice(x,routeCodes,win){
  const over=kind!=='info'&&when.days.length===1&&when.days[0]===win[0]&&times.length&&times.every(z=>mins(z.t)<nowMins());
  const first=body.split('\n').map(s=>s.trim()).filter(s=>s&&!/^(updated|issued|reissued)/i.test(s))[0]||'Service notice';
  const head=x.title||(resumed?'Service resuming':kind==='cancel'?'Sailings cancelled':kind==='risk'?'Sailings at risk of cancellation':first.length>90?first.slice(0,88)+'…':first);
- return{id:x.id,head,body,kind,times,lines,over,url:/^https:\/\/www\.bcferries\.com\//.test(x.url||'')?x.url:'https://www.bcferries.com/current-conditions/service-notices',...when};
+ return{id:x.id,head,body,kind,cause:causeOf(t),times,lines,over,url:/^https:\/\/www\.bcferries\.com\//.test(x.url||'')?x.url:'https://www.bcferries.com/current-conditions/service-notices',...when};
 }
 async function loadApi(){
  try{
@@ -349,14 +352,18 @@ const oddsAge=()=>odds?hoursOld(odds.at):null,flagAge=()=>odds?hoursOld(odds.fla
 // same words as ferry_watch.py
 const chance=p=>p>=35?'High':p>=20?'Elevated':p>=10?'Possible':'Low';
 const feedName=()=>odds&&odds.model==='backup'?'backup forecast':'Ferry Watch';
+// sailings BC Ferries lists as cancelled that day and that have not passed yet, whatever the cause and with or without a notice
+const cancelledOn=(l,day)=>[...new Set([...codes(l,'out'),...codes(l,'in')])].flatMap(c=>sail[c]&&sail[c].date===day?sail[c].list.filter(s=>/cancel/i.test(s.status||'')&&(day!==ymd(new Date())||mins(s.scheduledTime||s.time)>=nowMins())):[]).length;
+const whyOff=d=>[...new Set(d.ns.filter(n=>n.kind==='cancel').map(n=>n.cause))].join(', ')||'reason not given',countOff=d=>d.off?`${d.off} sailing${d.off===1?'':'s'}`:'';
+const cancelText=d=>`${countOff(d)||'sailings'} cancelled (${whyOff(d)})`;
 function outlook(l){
  return window4().map(day=>{
   const ns=notices.filter(n=>n.lines.includes(l)&&n.days.includes(day)&&!n.over);
   const row=l.odds&&odds?(odds.days||[]).find(d=>d.date===day):null,raw=row&&typeof row[l.odds]==='number'?row[l.odds]:null;
   let p=raw;if(raw>=20&&day===ymd(new Date())){const left=(odds.risk||[]).filter(r=>r.route===l.odds&&r.date===day&&new Date(r.end)>new Date()).map(r=>r.p);p=left.length?Math.max(...left):null}
-  const wf=windFlags(l,day);
-  const kind=ns.some(n=>n.kind==='cancel')?'cancel':ns.some(n=>n.kind==='risk')||p>=20?'risk':wf.length?'wind':'';
-  return{day,ns,p,wf,kind};
+  const wf=windFlags(l,day),off=cancelledOn(l,day);
+  const kind=off||ns.some(n=>n.kind==='cancel')?'cancel':ns.some(n=>n.kind==='risk')||p>=20?'risk':wf.length?'wind':'';
+  return{day,ns,p,wf,off,kind};
  });
 }
 function lineAlert(l){const o=outlook(l);for(const k of['cancel','risk','wind']){const i=o.findIndex(d=>d.kind===k);if(i>=0)return{...o[i],i}}return null}
@@ -476,7 +483,7 @@ function oddsNote(){if(oddsErr&&!odds)return'<p class="note">The cancellation fo
 function linePanel(l){
  const o=outlook(l),stale=oddsAge()>ODDS_MAX_H;let h=`<h2>${esc(title(l,dir==='in'?'in':'out'))}</h2>`;
  h+=`<h3>Next 3 days</h3><div class="days">${o.map((d,i)=>{const big=d.kind==='cancel'?'<span class="pill cancel" style="margin:0">Cancelled</span>':d.p!=null?d.p+'%':d.kind==='risk'?'<span class="pill risk" style="margin:0">At risk</span>':d.kind==='wind'?'<span class="pill wind" style="margin:0">Wind risk</span>':'–';
-  return`<div class="day ${d.kind}">${i?esc(dayName(d.day)):'Today'}<strong class="${stale&&d.p!=null&&d.kind!=='cancel'?'old':''}">${big}</strong>${d.kind==='cancel'?'see notice':d.p!=null?chance(d.p)+' chance of cancellation':d.kind==='wind'?'cancellations possible':d.ns.length?'see notice':'no alert'}</div>`}).join('')}</div>`;
+  return`<div class="day ${d.kind}">${i?esc(dayName(d.day)):'Today'}<strong class="${stale&&d.p!=null&&d.kind!=='cancel'?'old':''}">${big}</strong>${d.kind==='cancel'?esc([countOff(d),whyOff(d)].filter(Boolean).join(', ')):d.p!=null?chance(d.p)+' chance of cancellation':d.kind==='wind'?'cancellations possible':d.ns.length?'see notice':'no alert'}</div>`}).join('')}</div>`;
  if(l.odds){h+='<h3>Chance of cancellation from wind</h3>'+oddsNote();const w=window4(),r=(odds&&odds.risk||[]).filter(r=>r.route===l.odds&&w.includes(r.date)&&new Date(r.end)>new Date());
   h+=r.sort((a,b)=>(a.date+a.end).localeCompare(b.date+b.end)).map(r=>`<div class="row"><span class="pill odds">${+r.p}% ${chance(+r.p)}</span>${esc(dayName(r.date))}: ${esc((r.times||[]).join(', '))}${/ to /.test((r.times||[])[0])?'':' sailings'}</div>`).join('')}
  else if(hasFlags(l)){h+=window4().map(d=>{const f=windFlags(l,d);return f.length?`<div class="row"><span class="pill wind">Wind risk</span>${esc(dayName(d))}: ${esc(spans(f).map(x=>`${hour(x.from)} to ${hour(x.to)}`).join(', '))}</div>`:''}).join('')
@@ -514,7 +521,7 @@ function panel(){
  else if(sel){const ls=L.filter(l=>l.stops.includes(sel.term));h=`<h2>${esc(T[sel.term][0])}</h2><p class="note">Choose a route.</p>`+ls.flatMap(l=>visDirs().map(d=>`<button class="row" data-l="${l.id}" data-d="${d}"><span class="tag ${d}">${d==='out'?'Outbound':'Inbound'}</span> <b>${esc(title(l,d))}</b>${lineAlert(l)?` <span class="pill ${lineAlert(l).kind}">${PILL[lineAlert(l).kind]}</span>`:''}</button>`)).join('')+'<button id="back">Show all routes</button>'}
  else{
   h=`<h2 id="alerts">Route alerts, next 3 days</h2>`;
-  h+=al.map(({l,a})=>`<button class="row" data-l="${l.id}"><span class="pill ${a.kind}">${PILL[a.kind]}</span><b>${esc(title(l))}</b><br>${outlook(l).map((d,i)=>d.kind?`${relDay(i,d.day).replace(/^./,c=>c.toUpperCase())}: ${d.kind==='cancel'?'sailings cancelled':d.ns.some(n=>n.kind==='risk')?'BC Ferries says sailings are at risk':d.kind==='wind'?'wind risk, cancellations possible':`${d.p}% chance of cancellation (${chance(d.p)}, our estimate)`}`:'').filter(Boolean).map(esc).join('<br>')}</button>`).join('')
+  h+=al.map(({l,a})=>`<button class="row" data-l="${l.id}"><span class="pill ${a.kind}">${PILL[a.kind]}</span><b>${esc(title(l))}</b><br>${outlook(l).map((d,i)=>d.kind?`${relDay(i,d.day).replace(/^./,c=>c.toUpperCase())}: ${d.kind==='cancel'?cancelText(d):d.ns.some(n=>n.kind==='risk')?'BC Ferries says sailings are at risk':d.kind==='wind'?'wind risk, cancellations possible':`${d.p}% chance of cancellation (${chance(d.p)}, our estimate)`}`:'').filter(Boolean).map(esc).join('<br>')}</button>`).join('')
    ||`<p class="note">${apiErr?'Notices could not be loaded.':apiAt?'No cancellations or cancellation risk posted.':'Loading…'}</p>`;
   h+=oddsNote();
   const mv=ships.filter(v=>v.moving&&(dir==='all'||v.d===dir));

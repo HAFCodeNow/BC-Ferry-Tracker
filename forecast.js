@@ -1,9 +1,9 @@
 window.FERRY_FORECAST={
- "at": "2026-12-30T16:09:46Z",
+ "at": "2026-12-30T17:11:48Z",
  "model": "mac",
  "runs": {
   "hrdps": "2026-12-30T12Z",
-  "gdps": "2026-12-30T00Z",
+  "gdps": "2026-12-30T12Z",
   "ecmwf": "2026-12-30T06Z",
   "hrrr": "2026-12-30T12Z",
   "gfs": "2026-12-30T12Z"
@@ -12,8 +12,8 @@ window.FERRY_FORECAST={
  "days": [
   {
    "date": "2026-12-30",
-   "Powell River": 3,
-   "Duke Point": 7
+   "Powell River": 2,
+   "Duke Point": 10
   },
   {
    "date": "2026-12-31",
@@ -34,12 +34,6 @@ window.FERRY_FORECAST={
  "flags": [
   {
    "route": "Quadra",
-   "date": "2026-12-30",
-   "from": 17,
-   "to": 21
-  },
-  {
-   "route": "Alert Bay",
    "date": "2026-12-30",
    "from": 17,
    "to": 21
