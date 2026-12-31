@@ -1,12 +1,12 @@
 {
- "at": "2026-12-31T18:15:00Z",
+ "at": "2026-12-31T23:45:00Z",
  "model": "mac",
  "runs": {
-  "hrdps": "2026-12-31T12Z",
+  "hrdps": "2026-12-31T18Z",
   "gdps": "2026-12-31T12Z",
-  "ecmwf": "2026-12-31T06Z",
-  "hrrr": "2026-12-31T12Z",
-  "gfs": "2026-12-31T12Z"
+  "ecmwf": "2026-12-31T12Z",
+  "hrrr": "2026-12-31T18Z",
+  "gfs": "2026-12-31T18Z"
  },
  "risk": [],
  "days": [
@@ -27,18 +27,11 @@
   },
   {
    "date": "2027-01-03",
-   "Powell River": 2,
-   "Duke Point": 4
+   "Powell River": 0,
+   "Duke Point": 2
   }
  ],
- "flags": [
-  {
-   "route": "Quadra",
-   "date": "2027-01-03",
-   "from": 5,
-   "to": 9
-  }
- ],
+ "flags": [],
  "flag_routes": [
   "Denman-Hornby",
   "Quadra",
