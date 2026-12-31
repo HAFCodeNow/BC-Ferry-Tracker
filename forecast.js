@@ -1,12 +1,12 @@
 window.FERRY_FORECAST={
- "at": "2026-12-31T04:45:05Z",
+ "at": "2026-12-31T12:00:06Z",
  "model": "mac",
  "runs": {
-  "hrdps": "2026-12-31T00Z",
+  "hrdps": "2026-12-31T06Z",
   "gdps": "2026-12-31T00Z",
-  "ecmwf": "2026-12-30T18Z",
-  "hrrr": "2026-12-31T00Z",
-  "gfs": "2026-12-31T00Z"
+  "ecmwf": "2026-12-31T00Z",
+  "hrrr": "2026-12-31T06Z",
+  "gfs": "2026-12-31T06Z"
  },
  "risk": [],
  "days": [
@@ -24,6 +24,11 @@ window.FERRY_FORECAST={
    "date": "2027-01-02",
    "Powell River": 0,
    "Duke Point": 2
+  },
+  {
+   "date": "2027-01-03",
+   "Powell River": 0,
+   "Duke Point": 4
   }
  ],
  "flags": [
