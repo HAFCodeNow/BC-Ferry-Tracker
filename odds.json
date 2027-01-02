@@ -1,19 +1,19 @@
 {
- "at": "2027-01-02T04:45:00Z",
+ "at": "2027-01-02T12:00:05Z",
  "model": "mac",
  "runs": {
-  "hrdps": "2027-01-02T00Z",
+  "hrdps": "2027-01-02T06Z",
   "gdps": "2027-01-02T00Z",
-  "ecmwf": "2027-01-01T18Z",
-  "hrrr": "2027-01-02T00Z",
-  "gfs": "2027-01-02T00Z"
+  "ecmwf": "2027-01-02T00Z",
+  "hrrr": "2027-01-02T06Z",
+  "gfs": "2027-01-02T06Z"
  },
  "risk": [],
  "days": [
   {
    "date": "2027-01-02",
    "Powell River": 0,
-   "Duke Point": 2
+   "Duke Point": 3
   },
   {
    "date": "2027-01-03",
@@ -23,7 +23,12 @@
   {
    "date": "2027-01-04",
    "Powell River": 0,
-   "Duke Point": 6
+   "Duke Point": 5
+  },
+  {
+   "date": "2027-01-05",
+   "Powell River": 3,
+   "Duke Point": 4
   }
  ],
  "flags": [
@@ -53,9 +58,15 @@
   },
   {
    "route": "Alert Bay",
-   "date": "2027-01-04",
+   "date": "2027-01-05",
    "from": 13,
    "to": 17
+  },
+  {
+   "route": "Alert Bay",
+   "date": "2027-01-05",
+   "from": 17,
+   "to": 21
   }
  ],
  "flag_routes": [
